@@ -556,7 +556,7 @@ fun OrderedSubmitNodeCollector.pushTextLines(
     textLines(
         verticalArrangement,
         area,
-        lines.wrapToTextLines(area.width.toFloat()),
+        lines.wrapToTextLinesByCodePoint(area.width.toFloat()),
         horizontalAlignment,
         dropShadow,
         displayMode,
@@ -584,7 +584,7 @@ fun OrderedSubmitNodeCollector.pushTextLines(
     textLines(
         verticalArrangement,
         area,
-        lines.wrapToTextLines(area.width.toFloat()),
+        lines.wrapToTextLinesByCodePoint(area.width.toFloat()),
         horizontalAlignment,
         dropShadow,
         displayMode,
@@ -614,7 +614,7 @@ fun OrderedSubmitNodeCollector.pushStringLines(
     textLines(
         verticalArrangement,
         area,
-        lines.wrapToLines(area.width.toFloat()).map { Component.literal(it).withStyle(style) },
+        lines.wrapToLinesByCodePoint(area.width.toFloat()).map { Component.literal(it).withStyle(style) },
         horizontalAlignment,
         dropShadow,
         displayMode,
@@ -642,7 +642,7 @@ fun OrderedSubmitNodeCollector.pushStringLines(
     textLines(
         verticalArrangement,
         area,
-        lines.wrapToLines(area.width.toFloat()),
+        lines.wrapToLinesByCodePoint(area.width.toFloat()),
         horizontalAlignment,
         dropShadow,
         displayMode,

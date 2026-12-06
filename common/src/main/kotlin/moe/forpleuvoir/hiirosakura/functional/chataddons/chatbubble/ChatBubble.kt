@@ -30,7 +30,7 @@ import moe.forpleuvoir.ibukigourd.ui.sokitsu.texture.atlas.SokitsuAtlasManager
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.texture.atlas.SokitsuSprite
 import moe.forpleuvoir.ibukigourd.render.extension.texture.TextureInfo
 import moe.forpleuvoir.ibukigourd.text.size
-import moe.forpleuvoir.ibukigourd.text.wrapToLines
+import moe.forpleuvoir.ibukigourd.text.wrapToLinesByCodePoint
 import moe.forpleuvoir.ibukigourd.util.mc
 import moe.forpleuvoir.nebula.common.util.primitive.either
 import net.minecraft.client.gui.Font
@@ -44,6 +44,7 @@ import org.joml.Vector2fc
 import org.joml.times
 import java.util.*
 import java.util.regex.Pattern
+import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.TimeSource
 import kotlin.time.TimeSource.Monotonic.ValueTimeMark
@@ -273,7 +274,7 @@ class ChatBubble(
     }
 
     /** 按 [ChatBubbleHandler.maxWidth] 折行后的消息文本。 */
-    internal val lines: List<String> = message.wrapToLines(ChatBubbleHandler.maxWidth)
+    internal val lines: List<String> = message.wrapToLinesByCodePoint(ChatBubbleHandler.maxWidth)
 
     /** 文本区：原点在箭头尖端，向上为负 y。 */
     internal val textArea: Rect
@@ -289,7 +290,8 @@ class ChatBubble(
         val width = measuredWidth
         // 空消息没有行高，兜一行文本的高度（行高取自当前字体，不写死）
         val height = measuredHeight.coerceAtLeast(mc.font.lineHeight.toFloat())
-        val maxWidth = width.coerceAtLeast(7f)
+        // 文本区宽度取实测宽度向上取整：折行按该宽度重新计算，宽度不得小于实测值
+        val maxWidth = ceil(width).coerceAtLeast(7f)
         val padLeft = BUBBLE.paddingLeft()
         val padTop = BUBBLE.paddingTop()
         val padRight = BUBBLE.paddingRight()

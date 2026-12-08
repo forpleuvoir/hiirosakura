@@ -16,4 +16,8 @@ object GameplayLang {
     inline fun itemUseIntercepted(supplier: Any) = lang("item_use_intercept.toast", supplier)
 
     inline fun itemDropIntercepted(supplier: Any) = lang("item_drop_intercept.toast", supplier)
+
+    inline fun placementDirectionWheelHint() = lang("placement_direction.wheel_hint")
+
+    inline fun placementDirectionSliderHint() = lang("placement_direction.slider_hint")
 }

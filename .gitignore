@@ -15,4 +15,5 @@ fabric/runs
 neoforge/runs
 modJar
 out
+bin/
 .*/

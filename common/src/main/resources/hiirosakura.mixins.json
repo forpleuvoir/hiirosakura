@@ -10,8 +10,10 @@
     "client.StyleMixin"
   ],
   "client": [
+    "client.BlockItemInvoker",
     "client.ChatComponentMixin",
     "client.ChatListenerMixin",
+    "client.ClientCommonPacketListenerImplMixin",
     "client.ClientPacketListenerMixin",
     "client.DisconnectedScreenMixin",
     "client.LocalPlayerMixin",
@@ -25,6 +27,7 @@
     "client.render.ExperienceOrbRendererMixin",
     "client.render.ExperienceOrbRenderStateMixin",
     "client.render.ItemEntityRendererMixin",
+    "client.render.LevelRendererMixin",
     "client.render.ItemEntityRenderStateMixin",
     "client.render.LightmapRenderStateExtractorMixin",
     "client.render.TntRendererMixin"

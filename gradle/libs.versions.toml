@@ -6,8 +6,6 @@ kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.11.0"
 
 #other
-#compose
-composeMinecraft = "0.2.0"
 jexl = "3.6.2"
 logging = "1.3.5"
 
@@ -53,9 +51,6 @@ mixinExtras-common = { group = "io.github.llamalad7", name = "mixinextras-common
 ibukigourd-common = { group = "moe.forpleuvoir", name = "ibukigourd-common-26.3", version.ref = "ibukigourd" }
 ibukigourd-fabric = { group = "moe.forpleuvoir", name = "ibukigourd-fabric-26.3", version.ref = "ibukigourd" }
 ibukigourd-neoforge = { group = "moe.forpleuvoir", name = "ibukigourd-neoforge-26.3", version.ref = "ibukigourd" }
-
-#compose-minecraft
-composeMinecraft-common = { group = "moe.forpleuvoir", name = "compose_minecraft-common-26.3", version.ref = "composeMinecraft" }
 
 #Fabric
 fabricLoader = { group = "net.fabricmc", name = "fabric-loader", version.ref = "fabricLoader" }

@@ -5,6 +5,7 @@ import moe.forpleuvoir.hiirosakura.functional.event.events.HSEvents;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.BlockBreakProtection;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.CameraSwitcher;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.ItemDropIntercept;
+import moe.forpleuvoir.hiirosakura.functional.gameplay.PlacementDirection;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.chaindoors.ChainDoors;
 import moe.forpleuvoir.hiirosakura.functional.misc.matcher.BlockInfo;
 import moe.forpleuvoir.hiirosakura.functional.misc.matcher.ItemStackMatcher;
@@ -25,6 +26,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -72,6 +74,21 @@ public abstract class MultiPlayerGameModeMixin {
         if (containerInput == ContainerInput.PICKUP && slotNum == -999 && !ItemDropIntercept.canDrop(player.containerMenu.getCarried())) {
             ci.cancel();
         }
+    }
+
+    @ModifyVariable(method = "useItemOn", at = @At("HEAD"), argsOnly = true)
+    public BlockHitResult hiirosakura$placementDirectionHitResult(BlockHitResult blockHit) {
+        return PlacementDirection.adjustPendingHitResult(blockHit);
+    }
+
+    @Inject(method = "useItemOn", at = @At("HEAD"))
+    public void hiirosakura$beginPlacementDirection(LocalPlayer player, InteractionHand hand, BlockHitResult blockHit, CallbackInfoReturnable<InteractionResult> cir) {
+        PlacementDirection.begin(player, hand, blockHit);
+    }
+
+    @Inject(method = "useItemOn", at = @At("RETURN"))
+    public void hiirosakura$endPlacementDirection(LocalPlayer player, InteractionHand hand, BlockHitResult blockHit, CallbackInfoReturnable<InteractionResult> cir) {
+        PlacementDirection.end(player);
     }
 
     @Inject(method = "useItemOn", at = @At(value = "RETURN", ordinal = 1))

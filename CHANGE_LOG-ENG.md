@@ -2,6 +2,10 @@
 
 v4.1.1+alpha
   - Fixed chat filtering and the message-receive event not applying to server system messages: the mixin now hooks the entry point that writes into the chat queue, so both player and system messages are handled
+  - **[Gameplay]** Added placement form locking: the direction and form of a placement is pinned before placing, covering facing, slab half, axis, 16-way rotation and every other state. A radial menu is used up to 8 candidates and a slider beyond that; icons render the block from the player's current viewpoint
+  - **[Gameplay]** Two kinds of lock: temporary locks clear when the held block changes, global locks are remembered per block; both lock buttons and the menu key are configurable
+  - **[Gameplay]** Renders a world preview of the target form with an outline and configurable opacity; no preview is shown when the placement is not possible
+  - **[Build]** `compose-minecraft` is now provided transitively by `IbukiGourd` and is no longer declared here
 
 v4.1.0+alpha
   - Updated to `Minecraft` `26.3` (Fabric API `0.165.0+26.3` / Loader `0.20.1` / Loom `1.19.3` / Fabric Kotlin `1.14.2+kotlin.2.4.21`; NeoForge `26.3.0.99` / moddev `2.0.148` / neoForm `26.3-1` / Kotlin for Forge `6.4.0`; ModMenu `21.0.0`)

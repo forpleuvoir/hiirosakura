@@ -20,8 +20,6 @@ dependencies {
 
     compileOnly(libs.bundles.jexl)
 
-    compileOnly(libs.composeMinecraft.common)
-
     implementation(libs.ibukigourd.common)
 }
 

@@ -6,6 +6,7 @@ import moe.forpleuvoir.hiirosakura.functional.event.events.*;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.CameraSwitcher;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.Gliding;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.ItemUseIntercept;
+import moe.forpleuvoir.hiirosakura.functional.gameplay.PlacementDirection;
 import moe.forpleuvoir.hiirosakura.functional.misc.PickPlayerHead;
 import moe.forpleuvoir.hiirosakura.functional.misc.ServerMarker;
 import moe.forpleuvoir.hiirosakura.functional.misc.matcher.BlockInfo;
@@ -53,6 +54,7 @@ public abstract class MinecraftMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     public void tickStart(CallbackInfo ci) {
         HSTickTaskScheduler.INSTANCE.startTick((Minecraft) (Object) this);
+        PlacementDirection.tick();
     }
 
     @Inject(method = "tick", at = @At("RETURN"))

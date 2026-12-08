@@ -2,9 +2,11 @@ package moe.forpleuvoir.hiirosakura.ui.widget
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import moe.forpleuvoir.compose_minecraft.platform.ui.draw.minecraftBlock
 import moe.forpleuvoir.compose_minecraft.platform.ui.thenIf
 import moe.forpleuvoir.hiirosakura.ui.util.rememberAdaptiveGridSpan
 import moe.forpleuvoir.hiirosakura.util.ItemRegistryHelper
@@ -47,6 +50,7 @@ import net.minecraft.resources.ResourceKey
 import net.minecraft.world.item.*
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.level.block.Block
+import net.minecraft.world.level.block.state.BlockState
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -438,10 +442,50 @@ object ItemBrowserDefaults {
 }
 
 /**
+ * 方块图标:按 [state] 经原生方块模型管线绘制,占满 [size]。
+ *
+ * 没有对应物品的方块(水 / 岩浆 / 活塞头等)不存在物品模型,只能按方块状态渲染;
+ * 状态模型保留朝向、半砖、含水等变体,流体方块走流体材质。
+ * 悬停放大与外框共用同一 [interactionSource],与物品图标的悬停反馈同步。
+ *
+ * @param state 要绘制的方块状态
+ * @param size 绘制尺寸
+ * @param interactionSource 与图标外框共用的交互源
+ * @param scaleOnHover 悬停放大倍数,`1f` 为不放大
+ * @param color 着色,[Color.White] 为不调制
+ */
+@Composable
+private fun BlockIcon(
+    state: BlockState,
+    size: DpSize,
+    interactionSource: MutableInteractionSource,
+    scaleOnHover: Float,
+    color: Color,
+) {
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (hovered) scaleOnHover else 1f,
+        animationSpec = tween(150),
+        label = "blockIconScale",
+    )
+    Box(
+        Modifier
+            .size(size)
+            .thenIf(scaleOnHover != 1f) {
+                Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+            }
+            .minecraftBlock(state, color = color)
+    )
+}
+
+/**
  * 物品图标按钮:图标按 [itemIconSize] 绘制,外框为「图标尺寸 + [contentPadding]」,
  * 铺满外框的修饰器(悬停高亮)因此比图标大一圈。
  *
- * @param item 要展示的物品
+ * @param item 要展示的物品或方块;没有对应物品的方块(水 / 岩浆 / 活塞头等)按方块模型渲染
  * @param itemIconSize 图标绘制尺寸
  * @param contentPadding 图标与其外框之间的内边距
  * @param onCLick 点击回调,交出被点的物品
@@ -492,8 +536,9 @@ fun ItemIconButton(
             .padding(contentPadding),
         contentAlignment = Alignment.Center
     ) {
-        // ItemStack 构造放进 remember:网格滚动/重绘时不再反复构造;构造失败取 null 走下面的占位格。
+        // ItemStack / BlockState 构造放进 remember:网格滚动/重绘时不再反复构造。
         val icon = remember(item) { runCatching { ItemStack(item) }.getOrNull() }
+        val blockState = remember(item) { (item as? Block)?.defaultBlockState() }
         if (icon != null && icon.item != Items.AIR) {
             ItemIcon(
                 icon,
@@ -502,6 +547,8 @@ fun ItemIconButton(
                 scaleOnHover = scaleOnHover,
                 color = color,
             )
+        } else if (blockState != null && !blockState.isAir) {
+            BlockIcon(blockState, itemIconSize, interactionSource, scaleOnHover, color)
         } else {
             Canvas(Modifier.size(itemIconSize)) {
                 val tileSize = size / 2f

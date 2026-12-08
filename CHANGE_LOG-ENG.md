@@ -5,6 +5,7 @@ v4.1.1+alpha
   - **[Gameplay]** Added placement form locking: the direction and form of a placement is pinned before placing, covering facing, slab half, axis, 16-way rotation and every other state. A radial menu is used up to 8 candidates and a slider beyond that; icons render the block from the player's current viewpoint
   - **[Gameplay]** Two kinds of lock: temporary locks clear when the held block changes, global locks are remembered per block; both lock buttons and the menu key are configurable
   - **[Gameplay]** Renders a world preview of the target form with an outline and configurable opacity; no preview is shown when the placement is not possible
+  - **[UI]** Blocks with no matching item (water, lava, piston head, ...) are now rendered from the block model in the item / block browser instead of an empty placeholder
   - **[Build]** `compose-minecraft` is now provided transitively by `IbukiGourd` and is no longer declared here
 
 v4.1.0+alpha

@@ -23,6 +23,7 @@ object Gliding : ConfigGroup("gliding") {
 
     val disableFireworkRocketInteractionWhenGliding by configToggleKeybind("disable_firework_rocket_interaction_when_gliding", false)
 
+    @Suppress("UNUSED")
     val quickUseFireworkRocketWhenGliding by configKeybind(
         "quick_use_firework_rocket__when_gliding", Keybind(
             defaultSetting = KeybindSetting(
@@ -91,7 +92,7 @@ object Gliding : ConfigGroup("gliding") {
             val result = mc.gameMode!!.useItem(player, hand)
             if (result is InteractionResult.Success) {
                 if (result.swingSource() == InteractionResult.SwingSource.PREDICTED) {
-                    player.swing(hand, itemStack.getInteractAnimation(), false)
+                    player.swing(hand, itemStack.interactAnimation, false)
                 }
 
                 player.itemUsed(hand)

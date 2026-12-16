@@ -1,5 +1,11 @@
 > Entries for v4.0.0+alpha and earlier are maintained in Chinese only; see `CHANGE_LOG.md`.
 
+v4.3.0+alpha
+  - Requires `IbukiGourd` `1.2.0`
+  - **[Config]** Added multi-profile configuration: the config page now has a Global / Custom switch in the lower-left of the sidebar. Custom profiles only store overridden entries and inherit the rest from Global; profiles can be created from defaults, Global or another profile, and deleted. Holding the restore-to-global key (Shift by default) while clicking reset removes the entry from the current profile
+  - **[Config]** Task data (including task settings), event subscriptions and custom radial menus now share the same profiles: when creating a profile each data type independently chooses between copying (from Global or another profile) and empty; each profile keeps an independent full snapshot at runtime without inheriting from Global, and read failures show an error and fall back to empty data. The item editor is not part of profiles yet
+  - **[Script]** Config read/write scripts now support profiles: `getConfig(key, profile)` / `setConfig(key, value, profile)` read or write Global or a named custom profile (omitting the profile keeps operating on the current profile), with `getCurrentProfile()` / `getProfiles()` added; task setting paths (`hiirosakura.data.task_manager.*`) are also readable and writable from scripts, and writing a non-active profile persists immediately to its config layer or task snapshot. Written values are type-checked against the config entry and mismatches fail with an error instead of being stored
+
 v4.2.0+alpha
   - Requires `IbukiGourd` `1.1.1-alpha`
   - **[Gameplay]** Added placement form locking: the direction and form of a placement is pinned before placing, covering facing, slab half, axis, 16-way rotation and every other state. Locks are either temporary (cleared when the held block changes) or global (remembered per block), and both lock buttons plus the menu key are configurable; up to 8 candidates use a radial menu and more use a slider, with icons rendering the block from the player's current viewpoint. The target form is also previewed in the world with an outline and configurable opacity, hidden when the placement is not possible
@@ -21,4 +27,3 @@ v4.1.0+alpha
   - **[Script]** `isShovel` / `isHoe` / `isAxe` now resolve through item tags
   - **[Gameplay]** Disabling the firework interaction while gliding now uses the new swing and item-use animation APIs
   - **[Breaking]** Dependency coordinates follow the Minecraft version: `moe.forpleuvoir:ibukigourd-<platform>-26.3` / `compose_minecraft-<platform>-26.3`
-

@@ -4,7 +4,11 @@ import moe.forpleuvoir.compose_minecraft.ComposeWarmup
 import moe.forpleuvoir.hiirosakura.command.HiirosakuraCommand
 import moe.forpleuvoir.hiirosakura.common.HiiroSakuraDataManager
 import moe.forpleuvoir.hiirosakura.config.HSConfig
+import moe.forpleuvoir.hiirosakura.config.hsConfigProfileScope
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.CustomRadialMenuManager
+import moe.forpleuvoir.hiirosakura.functional.customradialmenu.RadialMenuProfileParticipant
+import moe.forpleuvoir.hiirosakura.functional.event.EventProfileParticipant
+import moe.forpleuvoir.hiirosakura.functional.task.TaskProfileParticipant
 import moe.forpleuvoir.hiirosakura.functional.itemeditor.componentwrapper.base.DataComponentWrappers
 import moe.forpleuvoir.hiirosakura.input.InputSimulator
 import moe.forpleuvoir.hiirosakura.ui.HiiroSakuraScreenContent
@@ -28,6 +32,9 @@ object HiiroSakuraClient {
 
     fun init() {
         inits.forEach(Initializable::init)
+        hsConfigProfileScope.register(TaskProfileParticipant)
+        hsConfigProfileScope.register(EventProfileParticipant)
+        hsConfigProfileScope.register(RadialMenuProfileParticipant)
         ClientLifecycleEvent.Starting.register {
             ComposeWarmup.warmup { HiiroSakuraScreenContent() }
             // 启动时只有静态注册表也要先绑定：否则 ItemStack 构造就抛

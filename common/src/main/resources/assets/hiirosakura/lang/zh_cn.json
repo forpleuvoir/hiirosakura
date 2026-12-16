@@ -816,5 +816,14 @@
   "hiirosakura.config.gameplay.placement_direction.temporary_button.comment": "轮盘中用该按键设置临时锁定,切换手持方块即清空",
   "hiirosakura.config.gameplay.placement_direction.global_button": "全局锁定按键",
   "hiirosakura.config.gameplay.placement_direction.global_button.comment": "轮盘中用该按键设置的锁定按方块记忆,切走再切回仍然生效",
-  "hiirosakura.gameplay.placement_direction.slider_hint": "拖动滑条或滚轮切换形态 · 松手=临时锁定 · 中键=全局锁定 · 右键关闭"
+  "hiirosakura.gameplay.placement_direction.slider_hint": "拖动滑条或滚轮切换形态 · 松手=临时锁定 · 中键=全局锁定 · 右键关闭",
+  "#hs.Profile": "配置档案",
+  "hiirosakura.profile.tasks": "任务数据",
+  "hiirosakura.profile.events": "事件数据",
+  "hiirosakura.profile.radial_menus": "轮盘菜单数据",
+  "hiirosakura.profile.copy": "复制",
+  "hiirosakura.profile.empty": "空",
+  "hiirosakura.profile.load_tasks_failed": "读取任务数据失败，已按空数据处理",
+  "hiirosakura.profile.load_events_failed": "读取事件数据失败，已按空数据处理",
+  "hiirosakura.profile.load_radial_menus_failed": "读取轮盘菜单数据失败，已按空数据处理"
 }

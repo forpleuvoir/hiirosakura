@@ -2,34 +2,39 @@ package moe.forpleuvoir.hiirosakura.functional.customradialmenu
 
 import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.runBlocking
-import moe.forpleuvoir.hiirosakura.HiiroSakura
+import moe.forpleuvoir.hiirosakura.HSLang
+import moe.forpleuvoir.hiirosakura.common.HSProfileDataStart
+import moe.forpleuvoir.hiirosakura.common.HSProfileDataSupport
+import moe.forpleuvoir.hiirosakura.config.hsConfigProfileScope
 import moe.forpleuvoir.hiirosakura.lang.CustomRadialMenuLang
-import moe.forpleuvoir.hiirosakura.platform.PLATFORM
 import moe.forpleuvoir.hiirosakura.util.logger
+import moe.forpleuvoir.ibukigourd.config.profile.ConfigProfileScope
+import moe.forpleuvoir.ibukigourd.config.profile.ProfileCreateChoice
+import moe.forpleuvoir.ibukigourd.config.profile.ProfileCreateOptionGroup
+import moe.forpleuvoir.ibukigourd.config.profile.ProfileParticipant
+import moe.forpleuvoir.ibukigourd.config.profile.ProfileSelection
 import moe.forpleuvoir.ibukigourd.event.events.client.ClientLifecycleEvent
 import moe.forpleuvoir.ibukigourd.text.InlineStyleText
 import moe.forpleuvoir.nebula.common.api.Initializable
 import moe.forpleuvoir.nebula.common.util.ioLaunch
-import moe.forpleuvoir.nebula.config.util.ConfigUtil
 import moe.forpleuvoir.nebula.serialization.json.JsonDialect
 import net.minecraft.network.chat.Component
-import java.io.File
-
+import java.nio.file.Path
 
 object CustomRadialMenuManager : Initializable {
-
-    private const val KEY = "custom_radial_menu"
 
     private val logger = logger()
 
     internal var editing = false
 
-    private val path = File(PLATFORM.getConfigDir(), "${HiiroSakura.MOD_ID}/$KEY")
-
     val customRadialMenus = mutableStateMapOf<String, CustomRadialMenu>()
 
     override fun init() {
-        ClientLifecycleEvent.Starting.register { load() }
+        ClientLifecycleEvent.Starting.register {
+            runBlocking {
+                RadialMenuProfileParticipant.ensureLoaded(hsConfigProfileScope, hsConfigProfileScope.selection.value)
+            }
+        }
         ClientLifecycleEvent.Stopping.register { save() }
         ClientLifecycleEvent.OpenGameMenu.register { ioLaunch { asyncSave() } }
     }
@@ -75,7 +80,7 @@ object CustomRadialMenuManager : Initializable {
             ?: throw NoSuchElementException("Menu [$normalizedOld] not found")
         customRadialMenus[normalizedNew] = menu
         menu.shortcuts.name = InlineStyleText(normalizedNew)
-        val oldFile = File(path, "$normalizedOld.json")
+        val oldFile = currentRadialDir().resolve("$normalizedOld.json").toFile()
         if (oldFile.exists() && !oldFile.delete()) {
             logger.warn("Failed to delete old file: ${oldFile.absolutePath}")
         }
@@ -86,7 +91,7 @@ object CustomRadialMenuManager : Initializable {
         val menu = customRadialMenus.remove(normalized)
             ?: throw NoSuchElementException("Menu [$normalized] not found")
         menu.unload()
-        val file = File(path, "$normalized.json")
+        val file = currentRadialDir().resolve("$normalized.json").toFile()
         if (file.exists() && !file.delete()) {
             logger.warn("Failed to delete file: ${file.absolutePath}")
         }
@@ -102,6 +107,9 @@ object CustomRadialMenuManager : Initializable {
 
     // --- 加载/保存 ---
 
+    private fun currentRadialDir(): Path =
+        HSProfileDataSupport.radialDir(hsConfigProfileScope, hsConfigProfileScope.selection.value)
+
     fun load() {
         runBlocking {
             logger.info("Loading Custom Radial Menu...")
@@ -116,57 +124,102 @@ object CustomRadialMenuManager : Initializable {
     }
 
     suspend fun asyncLoad() {
-        runCatching {
-            if (!path.exists()) {
-                path.mkdirs()
-                return
-            }
-            customRadialMenus.forEach { (_, menu) ->
-                menu.unload()
-            }
-            customRadialMenus.clear()
-            path.listFiles { file ->
-                file.name.endsWith(".json")
-            }!!.forEach { file ->
-                val name = file.name.removeSuffix(".json")
-                runCatching {
-                    logger.info("Loading $name...")
-                    JsonDialect.decode(ConfigUtil.readFileToString(file))
-                        .let { CustomRadialMenu.deserialization(it.getOrThrow()).getOrThrow() }
-                        .apply {
-                            shortcuts.name = InlineStyleText(name)
-                            this.load()
-                        }
-                        .also { menu -> add(name, menu).onFailure { logger.warn("Failed to add loaded menu [$name]: ${it.message}") } }
-                }.onFailure {
-                    logger.warn(it)
-                }
-            }
-        }.onFailure {
-            logger.warn(it)
-        }
+        RadialMenuProfileParticipant.activate(hsConfigProfileScope, hsConfigProfileScope.selection.value)
+            .onFailure { logger.warn(it) }
     }
 
     suspend fun asyncSave() {
         if (editing) return
-        runCatching {
-            path.listFiles { file ->
-                file.name.endsWith(".json")
-            }!!.forEach { file ->
-                try {
-                    if (file.exists() && !file.delete()) {
-                        logger.warn("Failed to delete file: ${file.absolutePath}")
-                    }
-                } catch (e: Exception) {
-                    logger.warn("Error deleting file: ${file.absolutePath}", e)
+        RadialMenuProfileParticipant.saveCurrent(hsConfigProfileScope)
+            .onFailure { logger.warn("Failed to save custom radial menu data", it) }
+    }
+
+    internal fun clearMenus() {
+        customRadialMenus.values.forEach { it.unload() }
+        customRadialMenus.clear()
+    }
+
+    internal fun snapshotJson(): Map<String, String> =
+        customRadialMenus.mapValues { (_, menu) ->
+            JsonDialect.encode(CustomRadialMenu.serialization(menu))
+        }
+
+    internal fun loadFromJson(entries: List<Pair<String, String>>): Result<Unit> = runCatching {
+        val loaded = entries.map { (name, json) ->
+            if (!isValidFileName(name)) error("Invalid radial menu name: $name")
+            val menu = CustomRadialMenu.deserialization(JsonDialect.decode(json).getOrThrow()).getOrThrow()
+            name to menu
+        }
+        clearMenus()
+        loaded.forEach { (name, menu) ->
+            menu.shortcuts.name = InlineStyleText(name)
+            menu.load()
+            add(name, menu).getOrThrow()
+        }
+    }
+
+}
+
+object RadialMenuProfileParticipant : ProfileParticipant {
+
+    override val id: String = "custom_radial_menu"
+
+    internal var loadedSelection: ProfileSelection? = null
+
+    override fun createOptions(): ProfileCreateOptionGroup = HSProfileDataSupport.optionGroup("radial_menus")
+
+    override suspend fun saveCurrent(scope: ConfigProfileScope): Result<Unit> =
+        saveTo(scope, scope.selection.value)
+
+    override suspend fun activate(scope: ConfigProfileScope, target: ProfileSelection): Result<Unit> {
+        val loaded = HSProfileDataSupport.readRadialFiles(HSProfileDataSupport.radialDir(scope, target))
+        if (loaded.isFailure) {
+            HSProfileDataSupport.reportLoadFailure(HSLang.Profile.loadRadialMenusFailed, loaded.exceptionOrNull())
+            CustomRadialMenuManager.clearMenus()
+            loadedSelection = target
+            return Result.success(Unit)
+        }
+        val entries = loaded.getOrNull()
+        if (entries == null) {
+            CustomRadialMenuManager.clearMenus()
+            loadedSelection = target
+            return Result.success(Unit)
+        }
+        CustomRadialMenuManager.loadFromJson(entries).onFailure {
+            HSProfileDataSupport.reportLoadFailure(HSLang.Profile.loadRadialMenusFailed, it)
+            CustomRadialMenuManager.clearMenus()
+        }
+        loadedSelection = target
+        return Result.success(Unit)
+    }
+
+    override suspend fun create(scope: ConfigProfileScope, profile: String, choice: ProfileCreateChoice?): Result<Unit> {
+        val start = HSProfileDataSupport.resolveStart(choice).getOrElse { return Result.failure(it) }
+        val targetDir = HSProfileDataSupport.radialDir(scope, ProfileSelection.Custom(profile))
+        return when (start) {
+            HSProfileDataStart.Empty -> Result.success(Unit)
+            is HSProfileDataStart.Copy -> {
+                if (start.source == scope.selection.value) {
+                    val files = runCatching { CustomRadialMenuManager.snapshotJson() }.getOrElse { return Result.failure(it) }
+                    HSProfileDataSupport.writeRadialFiles(targetDir, files)
+                } else {
+                    val sourceDir = HSProfileDataSupport.radialDir(scope, start.source)
+                    HSProfileDataSupport.copyDirectory(sourceDir, targetDir)
                 }
             }
-            customRadialMenus.forEach { (key, menu) ->
-                ConfigUtil.writeToFile(JsonDialect.encode(CustomRadialMenu.serialization(menu)), File(path, "$key.json"))
-            }
-        }.onFailure {
-            logger.warn(it)
         }
+    }
+
+    override suspend fun delete(scope: ConfigProfileScope, profile: String): Result<Unit> =
+        HSProfileDataSupport.deleteDirectory(HSProfileDataSupport.radialDir(scope, ProfileSelection.Custom(profile)))
+
+    internal suspend fun ensureLoaded(scope: ConfigProfileScope, target: ProfileSelection) {
+        if (loadedSelection != target) activate(scope, target)
+    }
+
+    private suspend fun saveTo(scope: ConfigProfileScope, target: ProfileSelection): Result<Unit> {
+        val files = runCatching { CustomRadialMenuManager.snapshotJson() }.getOrElse { return Result.failure(it) }
+        return HSProfileDataSupport.writeRadialFiles(HSProfileDataSupport.radialDir(scope, target), files)
     }
 
 }

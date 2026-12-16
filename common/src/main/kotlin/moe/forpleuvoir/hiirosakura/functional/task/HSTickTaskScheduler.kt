@@ -23,6 +23,11 @@ object HSTickTaskScheduler : TickTaskScheduler<Minecraft>() {
         }
     }
 
+    fun clearAll() {
+        clear()
+        hsTasks.clear()
+    }
+
     override fun removeFromEnd(task: TickTask<Minecraft>) {
         super.removeFromEnd(task)
         hsTasks.removeIf { it.first == task }

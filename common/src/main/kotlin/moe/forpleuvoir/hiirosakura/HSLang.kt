@@ -6,6 +6,8 @@ object HSLang {
 
     val Common = CommonLang
 
+    val Profile = ProfileLang
+
     val Gameplay = GameplayLang
 
     val Script = ScriptLang

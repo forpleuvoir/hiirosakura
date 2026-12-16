@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants
 import kotlinx.coroutines.delay
 import moe.forpleuvoir.hiirosakura.HSLang
 import moe.forpleuvoir.hiirosakura.HiiroSakura
-import moe.forpleuvoir.hiirosakura.config.HSConfig
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.CustomRadialMenuManager
 import moe.forpleuvoir.hiirosakura.functional.event.HSEventManager
 import moe.forpleuvoir.hiirosakura.functional.itemeditor.ItemStackEditor
@@ -25,9 +24,6 @@ import moe.forpleuvoir.ibukigourd.util.ModLogger
 import moe.forpleuvoir.ibukigourd.util.mc
 import moe.forpleuvoir.ibukigourd.util.sendMessage
 import moe.forpleuvoir.nebula.common.util.defaultLaunch
-import moe.forpleuvoir.nebula.config.Config
-import moe.forpleuvoir.nebula.config.flat
-import moe.forpleuvoir.nebula.config.path
 import kotlin.time.Duration.Companion.milliseconds
 
 @Suppress("unused")
@@ -154,25 +150,40 @@ interface CommonApi {
         mc.scheduleEndTick(delay) { _, _ -> runner.run() }
     }
 
-    @Suppress("UNCHECKED_CAST")
     fun setConfig(key: String, value: Any) {
-        HSConfig.flat
-            .find { it is Config<*> && it.path == key }
-            ?.let {
-                runCatching {
-                    (it as? Config<Any>)?.setValue(value)
-                }.onSuccess {
-                    ToastHandler.showContent { Text(component = HSLang.Script.setConfigSuccess(key, value.toString())) }
-                }.onFailure { t ->
-                    ToastHandler.showContent { Text(component = HSLang.Script.setConfigFail(key, value.toString(), t.message)) }
-                    logger.warn(t)
-                }
-            } ?: ToastHandler.showContent { Text(component = HSLang.Script.setConfigFailNotFound(key)) }
+        setConfig(key, value, null)
     }
 
-    fun getConfig(key: String): Any? {
-        return HSConfig.flat.find { it is Config<*> && it.path == key }
+    /** 写入配置：省略 [profile] 或传 null / 空串时写入当前选中档案；"global" 写入全局；其余按自定义档案名解析。 */
+    fun setConfig(key: String, value: Any, profile: String?) {
+        val location = ScriptConfigSupport.findLocation(key)
+        if (location == null) {
+            ToastHandler.showContent { Text(component = HSLang.Script.setConfigFailNotFound(key)) }
+            return
+        }
+        runCatching {
+            ScriptConfigSupport.setConfig(location, value, profile).getOrThrow()
+        }.onSuccess {
+            ToastHandler.showContent { Text(component = HSLang.Script.setConfigSuccess(key, value.toString())) }
+        }.onFailure { t ->
+            ToastHandler.showContent { Text(component = HSLang.Script.setConfigFail(key, value.toString(), t.message)) }
+            logger.warn(t)
+        }
     }
+
+    fun getConfig(key: String): Any? = ScriptConfigSupport.findLocation(key)?.config
+
+    /** 读取指定档案的配置只读视图；目标档案省略或为 null 时读取当前选中档案。 */
+    fun getConfig(key: String, profile: String?): Any? =
+        ScriptConfigSupport.readConfig(key, profile)
+            .onFailure { logger.warn("Failed to read config [$key] from profile [$profile]", it) }
+            .getOrNull()
+
+    /** 当前选中档案标识："global" 或 "profile:档案名"。 */
+    fun getCurrentProfile(): String = ScriptConfigSupport.currentProfile()
+
+    /** 所有自定义档案名（不含全局）。 */
+    fun getProfiles(): List<String> = ScriptConfigSupport.profileNames()
 
     fun enableEvent(name: String, enable: Boolean) {
         HSEventManager.subscribers.values().find { it.name == name }?.let {

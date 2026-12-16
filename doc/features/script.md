@@ -130,7 +130,11 @@ JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Run
 | `common:getGlobalData(key)` | 键 | 读跨脚本共享的全局数据；没有时返回 `null` |
 | `common:setGlobalData(key, value)` | 键、任意非空值 | 写全局数据。**只在本次游戏进程内有效，不会保存**，也没有删除接口 |
 | `common:getConfig(key)` | 配置路径 | 返回**配置项对象本身**（不是值），需要再调 `.getValue()` 才拿到值；找不到返回 `null` |
-| `common:setConfig(key, value)` | 配置路径、新值 | 修改配置。成功提示「修改设置[x = y]成功」，写入失败提示「修改设置[x = y]失败:原因」，路径不存在提示「未找到配置[x]」 |
+| `common:getConfig(key, profile)` | 配置路径、档案选择 | 返回目标档案的只读视图：`.getValue()` 取该档案下的生效值，`.getDefaultValue()` 取默认值，`.path` / `.profile` 为配置路径与档案标识；找不到或读取失败返回 `null` |
+| `common:setConfig(key, value)` | 配置路径、新值 | 等价于 `setConfig(key, value, null)`，修改当前选中档案的配置。成功提示「修改设置[x = y]成功」，写入失败提示「修改设置[x = y]失败:原因」，路径不存在提示「未找到配置[x]」 |
+| `common:setConfig(key, value, profile)` | 配置路径、新值、档案选择 | 修改指定档案的配置，不改变当前选中的档案；非当前档案会立即写入对应配置层或任务数据快照。成功 / 失败提示同二参写法 |
+| `common:getCurrentProfile()` | — | 当前选中档案标识：`global` 或 `profile:档案名` |
+| `common:getProfiles()` | — | 所有自定义档案名列表（不含 `global`） |
 
 **配置路径怎么写**：就是配置文件里的点分路径，**不含根名**。
 
@@ -139,6 +143,15 @@ JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Run
 - 任务管理器那一组的分组名本身就叫 `hiirosakura.data.task_manager`，所以它的脚本路径是 `hiirosakura.data.task_manager.script_common_lib`。
 
 值的类型要和配置项一致，类型不符会走到「写入失败」分支。
+
+**档案选择怎么写**（`profile` 参数）：
+
+- 省略参数（或传 `null` / 空字符串）= 当前选中档案；
+- `"global"` = 全局档案；
+- `"profile:名字"` = 指定自定义档案；普通的自定义档案名也可直接传入（例如 `"PvP"`）。如果自定义档案本身就叫 `global`，需写成 `"profile:global"`。
+- 目标档案不存在、配置或任务数据文件损坏、值类型不匹配都会走「写入失败」提示；读取接口返回 `null`。
+- 任务管理器设置（`hiirosakura.data.task_manager.*`）同样支持：目标为当前档案时直接修改当前任务设置，目标为其他档案时写入该档案的任务数据快照（快照不存在时会建立仅含配置改动的空任务快照）。
+- 修改当前档案时沿用正常保存时机落盘；修改非当前档案时立即写入对应的档案配置层或任务数据快照。
 
 ### 事件、菜单与其它
 

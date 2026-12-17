@@ -9,6 +9,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import moe.forpleuvoir.hiirosakura.util.identifier
 import net.minecraft.client.renderer.BindGroupLayouts
 import net.minecraft.client.renderer.RenderPipelines
+import java.util.Optional
 
 /**
  * 本项目自有的渲染管线。
@@ -75,6 +76,26 @@ object HSRenderPipeline {
             .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
             .withPrimitiveTopology(PrimitiveTopology.QUADS)
             .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
+            .build()
+    )
+
+    /**
+     * 测量叠层用的半透明线条管线:顶点格式为位置 + 颜色 + 法线 + 线宽,不进行深度测试、不写深度。
+     */
+    val LINES_SEE_THROUGH: RenderPipeline = RenderPipelines.register(
+        RenderPipeline.builder()
+            .withLocation(identifier("pipeline/lines_see_through"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withVertexShader("core/rendertype_lines")
+            .withFragmentShader("core/rendertype_lines")
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH)
+            .withPrimitiveTopology(PrimitiveTopology.LINES)
+            .withColorTargetState(ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(Optional.empty())
             .build()
     )
 }

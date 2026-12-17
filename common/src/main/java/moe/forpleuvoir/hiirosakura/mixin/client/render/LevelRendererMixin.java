@@ -2,6 +2,7 @@ package moe.forpleuvoir.hiirosakura.mixin.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.PlacementGhostRenderer;
+import moe.forpleuvoir.hiirosakura.functional.utility.measure.MeasureRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -16,5 +17,6 @@ public abstract class LevelRendererMixin {
     @Inject(method = "submitBlockOutline", at = @At("RETURN"))
     public void hiirosakura$submitPlacementGhost(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, LevelRenderState levelRenderState, CallbackInfo ci) {
         PlacementGhostRenderer.submit(poseStack, submitNodeCollector, levelRenderState);
+        MeasureRenderer.submit(poseStack, submitNodeCollector, levelRenderState);
     }
 }

@@ -7,6 +7,8 @@ import moe.forpleuvoir.hiirosakura.functional.gameplay.CameraSwitcher;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.Gliding;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.ItemUseIntercept;
 import moe.forpleuvoir.hiirosakura.functional.gameplay.PlacementDirection;
+import moe.forpleuvoir.hiirosakura.functional.utility.measure.MeasureItemTrigger;
+import moe.forpleuvoir.hiirosakura.functional.utility.measure.MeasureState;
 import moe.forpleuvoir.hiirosakura.functional.misc.PickPlayerHead;
 import moe.forpleuvoir.hiirosakura.functional.misc.ServerMarker;
 import moe.forpleuvoir.hiirosakura.functional.misc.matcher.BlockInfo;
@@ -55,6 +57,7 @@ public abstract class MinecraftMixin {
     public void tickStart(CallbackInfo ci) {
         HSTickTaskScheduler.INSTANCE.startTick((Minecraft) (Object) this);
         PlacementDirection.tick();
+        MeasureState.tick();
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
@@ -67,6 +70,21 @@ public abstract class MinecraftMixin {
         var context = new GameExitContext(ServerMarker.getName(), ServerMarker.getAddress());
         HSEvents.GameExit.invoker().invoke(context);
         ServerMarker.clear();
+    }
+
+    @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
+    public void hiirosakura$measureModifierLeftClick(CallbackInfoReturnable<Boolean> cir) {
+        if (MeasureItemTrigger.tryModifierLeftClick()) {
+            cir.setReturnValue(false);
+            cir.cancel();
+        }
+    }
+
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
+    public void hiirosakura$measureModifierContinueAttack(boolean down, CallbackInfo ci) {
+        if (MeasureItemTrigger.isModifierHeldWithActiveTool()) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "startAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getItemInHand(Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/item/ItemStack;"), cancellable = true)
@@ -86,6 +104,15 @@ public abstract class MinecraftMixin {
         var context = new PlayerPickContext(HSHitResult.fromHitResult(hitResult));
         HSEvents.PlayerPick.invoker().invoke(context);
         if (context.isCancelled() || CameraSwitcher.getShouldBlockActions()) callbackInfo.cancel();
+    }
+
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
+    public void hiirosakura$measureItemTrigger(CallbackInfo callbackInfo) {
+        LocalPlayer player = this.player;
+        if (player == null) return;
+        if (MeasureItemTrigger.tryTrigger(player.getMainHandItem(), player.getOffhandItem())) {
+            callbackInfo.cancel();
+        }
     }
 
     @Inject(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isItemEnabled(Lnet/minecraft/world/flag/FeatureFlagSet;)Z"), cancellable = true)

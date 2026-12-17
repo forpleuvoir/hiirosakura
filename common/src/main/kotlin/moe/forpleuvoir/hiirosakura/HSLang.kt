@@ -10,6 +10,8 @@ object HSLang {
 
     val Gameplay = GameplayLang
 
+    val Measure = MeasureLang
+
     val Script = ScriptLang
 
     val Event = EventLang

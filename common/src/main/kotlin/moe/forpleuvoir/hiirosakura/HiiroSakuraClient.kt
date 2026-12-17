@@ -8,6 +8,7 @@ import moe.forpleuvoir.hiirosakura.config.hsConfigProfileScope
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.CustomRadialMenuManager
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.RadialMenuProfileParticipant
 import moe.forpleuvoir.hiirosakura.functional.event.EventProfileParticipant
+import moe.forpleuvoir.hiirosakura.functional.utility.measure.MeasureHud
 import moe.forpleuvoir.hiirosakura.functional.task.TaskProfileParticipant
 import moe.forpleuvoir.hiirosakura.functional.itemeditor.componentwrapper.base.DataComponentWrappers
 import moe.forpleuvoir.hiirosakura.input.InputSimulator
@@ -28,6 +29,7 @@ object HiiroSakuraClient {
         CustomRadialMenuManager,
         HSConfigWrapper,
         DataComponentWrappers,
+        MeasureHud,
     )
 
     fun init() {

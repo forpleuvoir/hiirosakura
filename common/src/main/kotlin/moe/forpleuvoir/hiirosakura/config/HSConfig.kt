@@ -4,6 +4,7 @@ import moe.forpleuvoir.hiirosakura.HiiroSakura
 import moe.forpleuvoir.hiirosakura.functional.chataddons.ChatConfig
 import moe.forpleuvoir.hiirosakura.functional.gameplay.GamePlay
 import moe.forpleuvoir.hiirosakura.functional.renderaddons.RenderInfoAddon
+import moe.forpleuvoir.hiirosakura.functional.utility.UtilityTools
 import moe.forpleuvoir.hiirosakura.platform.PLATFORM
 import moe.forpleuvoir.hiirosakura.ui.OpenHiiroSakuraScreen
 import moe.forpleuvoir.ibukigourd.config.ClientModConfigManager
@@ -42,6 +43,7 @@ object HSConfig : ClientModConfigManager(HiiroSakura.MOD_ID, "config", persisten
         addConfig(RenderInfoAddon)
         addConfig(GamePlay)
         addConfig(ChatConfig)
+        addConfig(UtilityTools)
     }
 
 }

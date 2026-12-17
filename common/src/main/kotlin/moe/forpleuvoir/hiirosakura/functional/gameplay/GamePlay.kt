@@ -26,8 +26,6 @@ object GamePlay : ConfigGroup("gameplay") {
         addConfig(Gliding)
         addConfig(AutoSwitchElytra)
         addConfig(AutoReplant)
-        addConfig(CameraSwitcher)
-        addConfig(PlacementDirection)
         addConfig(SoundEventFilter)
     }
 

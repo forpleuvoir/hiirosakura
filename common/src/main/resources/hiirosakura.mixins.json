@@ -18,6 +18,7 @@
     "client.DisconnectedScreenMixin",
     "client.LocalPlayerMixin",
     "client.MinecraftMixin",
+    "client.MouseHandlerMixin",
     "client.MultiPlayerGameModeMixin",
     "client.SoundEngineMixin",
     "client.render.AvatarRendererMixin",

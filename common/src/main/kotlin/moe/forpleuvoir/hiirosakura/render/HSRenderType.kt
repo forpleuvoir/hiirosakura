@@ -15,4 +15,10 @@ object HSRenderType {
             .createRenderSetup()
         RenderType.create("position_text_color", state)
     }
+
+    /** 测量叠层的穿墙线条渲染类型,与 [HSRenderPipeline.LINES_SEE_THROUGH] 对应。 */
+    val MEASURE_LINES_SEE_THROUGH: RenderType = RenderType.create(
+        "measure_lines_see_through",
+        RenderSetup.builder(HSRenderPipeline.LINES_SEE_THROUGH).createRenderSetup()
+    )
 }

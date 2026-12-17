@@ -59,6 +59,7 @@ private fun tiltTargetOf(position: Offset?, center: Offset, radius: Float, maxDe
  * @param gap 扇区之间的间隙（线性宽度，任意半径处恒定，间隙两侧保持平行）
  * @param cornerRadius 扇区四个角的圆角半径，0 时为直角扇形
  * @param optionsPerPage 每页最大扇区数
+ * @param optionActive 选项是否处于持续激活态；激活的扇区保持选中态配色与选中进度，并作为 selected = true 传入 optionContent
  * @param optionContentSize 每个选项内容的尺寸
  * @param idleOuterColor 未选中扇区的环颜色
  * @param idleInnerColor 未选中扇区的中心颜色
@@ -87,6 +88,7 @@ fun <T> RadialMenu(
     gap: Float = RadialMenuDefaults.GAP,
     cornerRadius: Dp = RadialMenuDefaults.CornerRadius,
     optionsPerPage: Int = RadialMenuDefaults.OPTIONS_PRE_PAGE,
+    optionActive: (T) -> Boolean = { false },
     optionContentSize: Dp = RadialMenuDefaults.OptionContentSize,
     idleOuterColor: Color = RadialMenuDefaults.IdleOuterColor,
     idleInnerColor: Color = RadialMenuDefaults.IdleInnerColor,
@@ -173,10 +175,13 @@ fun <T> RadialMenu(
 
     var hoveredIndex by remember { mutableStateOf(-1) }
 
+    // 持续激活的选项索引（当前页内），与悬浮高亮独立
+    val activeIndices = currentPage.mapIndexedNotNull { index, option -> index.takeIf { optionActive(option) } }.toSet()
+
     // 每个扇区独立的选中进度（0f 未选中 -> 1f 选中），驱动扇区动画
     val sectorProgresses = List(sectors.size) { index ->
         animateFloatAsState(
-            targetValue = if (index == hoveredIndex) 1f else 0f,
+            targetValue = if (index == hoveredIndex || index in activeIndices) 1f else 0f,
             animationSpec = animation.spec,
             label = "RadialMenuSectorProgress",
         )
@@ -326,8 +331,13 @@ fun <T> RadialMenu(
                 }
                 // 未选中的先画，选中的后画，避免选中扇区放大/位移后被相邻扇区盖住
                 sectorPathMap.forEachIndexed { index, path ->
-                    if (index != hoveredIndex) {
+                    if (index != hoveredIndex && index !in activeIndices) {
                         drawSector(index, path, idleInnerColor, idleOuterColor, idleBorderColor)
+                    }
+                }
+                sectorPathMap.forEachIndexed { index, path ->
+                    if (index != hoveredIndex && index in activeIndices) {
+                        drawSector(index, path, selectedInnerColor, selectedOuterColor, selectedBorderColor)
                     }
                 }
                 sectorPathMap.forEachIndexed { index, path ->
@@ -368,7 +378,7 @@ fun <T> RadialMenu(
                     .size(optionContentSize),
                 contentAlignment = Alignment.Center,
             ) {
-                optionContent(option, index == hoveredIndex && index in currentPage.indices)
+                optionContent(option, index == hoveredIndex || index in activeIndices)
             }
         }
 

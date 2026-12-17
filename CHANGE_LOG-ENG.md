@@ -1,5 +1,10 @@
 > Entries for v4.0.0+alpha and earlier are maintained in Chinese only; see `CHANGE_LOG.md`.
 
+v4.3.1+alpha
+  - **[Script]** Duration parameters in `InputSimulator` and `CommonApi` now use `kotlin.time.Duration`; added `ScriptCommonApi` as the JEXL `common` namespace so scripts keep passing client tick counts numerically. `delayLaunch`, `scheduleStartTick` and `scheduleEndTick` now accept `Duration` (1 tick = 50 ms)
+  - **[Script]** Configuration script and profile-data exceptions, error messages and console logs are now English-only (for example `Config value type mismatch: expected ..., got ...`); `common:setConfig` value validation, profile targeting and task-setting paths are unchanged
+  - **[Docs]** Updated scripting documentation (multi-profile reads/writes, read-only view, value coercion, cross-profile example, Duration vs tick semantics) and feature docs for multi-profile data paths and dependency versions; AGENTS now requires English-only production logs and error messages
+
 v4.3.0+alpha
   - Requires `IbukiGourd` `1.2.0`
   - **[Config]** Added multi-profile configuration: the config page now has a Global / Custom switch in the lower-left of the sidebar. Custom profiles only store overridden entries and inherit the rest from Global; profiles can be created from defaults, Global or another profile, and deleted. Holding the restore-to-global key (Shift by default) while clicking reset removes the entry from the current profile

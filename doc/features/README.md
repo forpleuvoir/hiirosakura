@@ -4,7 +4,7 @@ HiiroSakura 是一个客户端增强模组：它不添加新方块或新物品�
 
 | 项目 | 说明 |
 |---|---|
-| 模组版本 | `4.3.0+alpha` |
+| 模组版本 | `4.3.1+alpha` |
 | 游戏版本 | Minecraft `26.3` |
 | 加载器 | Fabric、NeoForge |
 | 运行侧 | 仅客户端，服务端不需要安装 |
@@ -39,6 +39,8 @@ HiiroSakura 是一个客户端增强模组：它不添加新方块或新物品�
 | 物品编辑器列表 | `config/hiirosakura/data/item_stack_manager.json` |
 | 自定义轮盘菜单 | `config/hiirosakura/custom_radial_menu/<菜单名>.json` |
 
+以上是全局档案的路径。自定义档案中，配置保存在 `config/hiirosakura/profiles/<档案名>/hiirosakura.config.yml`，任务 / 事件数据在其中的 `data/` 下，轮盘菜单在 `custom_radial_menu/` 下（物品编辑器列表不参与档案，始终为上面的全局路径）；当前选择记录在 `config/hiirosakura/selected-profile.txt`，可在配置页左下角的档案选择器切换或新建。
+
 配置在启动时读取、退出游戏时保存；按 ESC 打开游戏菜单时若有改动也会顺手保存。设置文件里与默认值相同的项不会写进去，所以文件通常很短，可以直接手改。
 
 ## 默认快捷键
@@ -71,6 +73,6 @@ HiiroSakura 是一个客户端增强模组：它不添加新方块或新物品�
 
 ## 关于本文档
 
-内容按当前源码与锁定版本的依赖（IbukiGourd `1.0.0-alpha`、Nebula `0.4.0`）逐项整理，**未做游戏内实测**，界面文案与渲染细节以实际表现为准。
+内容按当前源码与锁定版本的依赖（IbukiGourd `1.2.0`、Nebula `0.5.0`）逐项整理，**未做游戏内实测**，界面文案与渲染细节以实际表现为准。
 
 脚本接口中少数方法有实现层面的限制（例如脚本不能创建对象、不能把脚本函数传给 Java 的 `Runnable` / `Predicate`），文档中已在对应位置标注。

@@ -152,4 +152,4 @@ if(eventContext.message.contains("广告")){ eventContext.cancel(); }
 | 执行器类型 | `executor_type` | 脚本 | 指令 / 消息 / 脚本 / Tick任务 |
 | 执行器 | `executor` | 空 | 与类型对应的内容；Tick任务类型时是任务对象（含名称、延迟、周期、次数、执行时间、内层执行器） |
 
-数据文件：`config/hiirosakura/data/event_manager.json`。
+数据文件：全局档案为 `config/hiirosakura/data/event_manager.json`，自定义档案为 `config/hiirosakura/profiles/<档案名>/data/event_manager.json`。

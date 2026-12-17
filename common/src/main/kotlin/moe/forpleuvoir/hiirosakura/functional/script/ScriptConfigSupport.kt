@@ -27,6 +27,7 @@ class ScriptConfigView internal constructor(
 
     fun getValue(): Any? = value
 
+    @Suppress("unused")
     fun getDefaultValue(): Any? = defaultValue
 
     override fun toString(): String = value?.toString() ?: "null"
@@ -97,13 +98,13 @@ internal object ScriptConfigSupport {
         if (raw.isNullOrEmpty()) return Result.success(hsConfigProfileScope.selection.value)
         if (raw == GLOBAL) return Result.success(ProfileSelection.Global)
         val name = if (raw.startsWith(PROFILE_PREFIX)) raw.removePrefix(PROFILE_PREFIX) else raw
-        if (name.isEmpty()) return Result.failure(IllegalArgumentException("档案名不能为空"))
+        if (name.isEmpty()) return Result.failure(IllegalArgumentException("Profile name cannot be empty"))
         if (name.any { it in ILLEGAL_NAME_CHARS || it.code < 0x20 } || name.endsWith('.')) {
-            return Result.failure(IllegalArgumentException("档案名非法：$name"))
+            return Result.failure(IllegalArgumentException("Invalid profile name: $name"))
         }
         val dir = hsConfigProfileScope.profileDir(name)
         if (!Files.isDirectory(dir)) {
-            return Result.failure(IllegalArgumentException("档案不存在：$name"))
+            return Result.failure(IllegalArgumentException("Profile does not exist: $name"))
         }
         return Result.success(ProfileSelection.Custom(name))
     }
@@ -138,9 +139,9 @@ internal object ScriptConfigSupport {
         val file = taskDataFile(target)
         if (!Files.isRegularFile(file)) return null
         val root = JsonDialect.decode(Files.readString(file)).getOrThrow() as? SerializeObject
-            ?: error("任务数据格式无效：$file")
-        if (root["tasks"] !is SerializeArray) error("任务数据缺少任务列表：$file")
-        val config = root["config"] as? SerializeObject ?: error("任务数据缺少配置段：$file")
+            ?: error("Invalid task data format: $file")
+        if (root["tasks"] !is SerializeArray) error("Task data is missing the task list: $file")
+        val config = root["config"] as? SerializeObject ?: error("Task data is missing the config section: $file")
         return config.getPath(relativePath)
     }
 
@@ -148,7 +149,7 @@ internal object ScriptConfigSupport {
         when (target) {
             ProfileSelection.Global -> {
                 val source = HSConfig.globalSource
-                val doc = source.document ?: error("全局配置尚未加载")
+                val doc = source.document ?: error("Global config is not loaded")
                 doc.putPath(config.path, element)
                 source.markDirty()
                 HSConfig.resolve()
@@ -158,7 +159,7 @@ internal object ScriptConfigSupport {
             is ProfileSelection.Custom -> {
                 val source = HSConfig.profileSource(hsConfigProfileScope.profileDir(target.name))
                 runBlocking { source.load() }.getOrThrow()
-                val doc = source.document ?: error("档案配置未能载入：${target.name}")
+                val doc = source.document ?: error("Profile config failed to load: ${target.name}")
                 doc.putPath(config.path, element)
                 source.markDirty()
                 runBlocking { source.save() }.getOrThrow()
@@ -170,15 +171,15 @@ internal object ScriptConfigSupport {
         val file = taskDataFile(target)
         val root = if (Files.isRegularFile(file)) {
             JsonDialect.decode(Files.readString(file)).getOrThrow() as? SerializeObject
-                ?: error("任务数据格式无效：$file")
+                ?: error("Invalid task data format: $file")
         } else {
             SerializeObject().apply {
                 this["config"] = SerializeObject()
                 this["tasks"] = SerializeArray()
             }
         }
-        if (root["tasks"] !is SerializeArray) error("任务数据缺少任务列表：$file")
-        val config = root["config"] as? SerializeObject ?: error("任务数据缺少配置段：$file")
+        if (root["tasks"] !is SerializeArray) error("Task data is missing the task list: $file")
+        val config = root["config"] as? SerializeObject ?: error("Task data is missing the config section: $file")
         config.putPath(relativePath, element)
         val encoded = JsonDialect.encode(root)
         file.parent?.let { Files.createDirectories(it) }
@@ -217,7 +218,7 @@ internal object ScriptConfigSupport {
             else -> null
         }
         return converted ?: throw IllegalArgumentException(
-            "配置值类型不匹配：需要 ${expected.simpleName}，实际为 ${value::class.simpleName}"
+            "Config value type mismatch: expected ${expected.simpleName}, got ${value::class.simpleName}"
         )
     }
 
@@ -233,7 +234,7 @@ internal object ScriptConfigSupport {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun decodeValue(config: Config<*>, element: SerializeElement): Any? {
+    private fun decodeValue(config: Config<*>, element: SerializeElement): Any {
         val typed = config as Config<Any>
         return typed.normalizer(typed.deserializeValue(element))
     }

@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import moe.forpleuvoir.hiirosakura.HiiroSakura
 import moe.forpleuvoir.hiirosakura.functional.executor.Executor
-import moe.forpleuvoir.hiirosakura.functional.script.CommonApi
 import moe.forpleuvoir.hiirosakura.functional.script.CommonScriptLoader
+import moe.forpleuvoir.hiirosakura.functional.script.ScriptCommonApi
 import moe.forpleuvoir.hiirosakura.functional.script.ScriptEngine
 import moe.forpleuvoir.hiirosakura.functional.script.deobfuscation.HSEntity
 import moe.forpleuvoir.hiirosakura.functional.task.TaskManager
@@ -39,7 +39,7 @@ class ScriptExecutor(
             ScriptEngine(
                 mapOf(
                     "client" to mc,
-                    "common" to CommonApi.INSTANCE
+                    "common" to ScriptCommonApi
                 ),
                 permissions = JexlPermissions.parse(
                     "java.lang.*",
@@ -50,7 +50,7 @@ class ScriptExecutor(
         }
 
         override fun deserialization(data: SerializeElement): Result<ScriptExecutor> = DeserializationException.runCatching {
-            data.checkType<SerializePrimitive, ScriptExecutor>() {
+            data.checkType<SerializePrimitive, ScriptExecutor> {
                 ScriptExecutor(it.value.requireType<String>())
             }
         }
@@ -68,6 +68,7 @@ class ScriptExecutor(
         this.context.set(key, value)
     }
 
+    @Suppress("unused")
     fun putAll(params: Map<String, Any>) {
         params.forEach(this::set)
     }

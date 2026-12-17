@@ -70,7 +70,7 @@
 ## 删除与文件
 
 - 每个菜单右侧有「删除」，需要二次确认；删除时会同时注销快捷键并删掉对应文件。
-- 保存位置：`config/hiirosakura/custom_radial_menu/<菜单名>.json`，一个菜单一个文件，与默认值相同的设置不会写进去。
+- 保存位置：全局档案为 `config/hiirosakura/custom_radial_menu/<菜单名>.json`，自定义档案为 `config/hiirosakura/profiles/<档案名>/custom_radial_menu/<菜单名>.json`；一个菜单一个文件，与默认值相同的设置不会写进去。
 - **菜单名就是文件名**，所以受限字符不可用、也不能重名。
 - 保存时会重写这个目录下的 `.json` 文件，**不要**把其它功能的 JSON 放在这个目录里。
 

@@ -16,7 +16,7 @@
 | 物品信息渲染的「脚本」 | `itemStack`、`renderState`、`player` | 用 `renderState["条目名"] = true/false` 控制显示 |
 | 任务管理器「设置 → 脚本公用库」 | 无（只用来定义函数） | 每次执行脚本前都会先跑它 |
 
-所有入口共用**同一个**脚本引擎，因此公用库、全局数据、配置修改在哪儿都通用。
+所有入口共用**同一个**脚本引擎，因此在当前档案下公用库、全局数据、配置修改在哪儿都通用。脚本公用库属于任务管理器设置，会随任务数据档案切换；`common:setGlobalData` 写入的数据只在本次游戏进程内跨脚本共享。
 
 ---
 
@@ -45,7 +45,7 @@ JEXL 没有 `new`，也不能把 `Class` 对象当构造器用。要新建包装
 
 **4. 不能把脚本函数当 Java 的函数式接口**
 
-JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Runnable` 这类参数。因此 `common:delayLaunch`、`common:scheduleStartTick`、`player.swapItem(...)` 这几个方法从脚本里基本用不了。
+JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Runnable` 这类参数；脚本也不能构造 Kotlin `Duration`。因此 `common:delayLaunch`、`common:scheduleStartTick`、`common:scheduleEndTick`、`player.swapItem(...)` 这几个方法从脚本里基本用不了。
 
 **5. Kotlin 的默认参数对脚本无效**
 
@@ -110,7 +110,7 @@ JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Run
 
 ### 输入模拟
 
-时长单位统一是**客户端 tick**（20 tick ≈ 1 秒），小于 1 会被钳到 1。按键事件在**每个 tick 结束时**推进：第 1 个 tick 按下，中间 tick 连发，最后一个 tick 松开。所以 `duration = 1` 的按键会跨 2 个 tick 完成按下与松开。
+时长在脚本接口中以**客户端 tick** 计数传入（1 tick = 50 ms，20 tick ≈ 1 秒）；Kotlin 侧的 `InputSimulator` 使用 `Duration`，按同一比例换算，小于 1 tick 会钳到 1。按键事件在**每个 tick 结束时**推进：第 1 个 tick 按下，中间 tick 连发，最后一个 tick 松开。所以 `duration = 1` 的按键会跨 2 个 tick 完成按下与松开。
 
 | 方法 | 参数 | 说明 |
 |---|---|---|
@@ -142,7 +142,7 @@ JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Run
 - 例：`gameplay.gliding.quick_use_firework_rocket__when_gliding`（注意两个下划线）；
 - 任务管理器那一组的分组名本身就叫 `hiirosakura.data.task_manager`，所以它的脚本路径是 `hiirosakura.data.task_manager.script_common_lib`。
 
-值的类型要和配置项一致，类型不符会走到「写入失败」分支。
+值的基本类型可以有限转换：数值按目标数值类型转换（整数类型要求没有小数且不越界），布尔类型接受 `true` / `false` 字符串，字符类型接受单字符字符串，字符串类型接受字符、数值与布尔；其余类型必须与配置项类型一致。无法转换或类型不符会走「写入失败」分支，且不会写入配置。
 
 **档案选择怎么写**（`profile` 参数）：
 
@@ -153,6 +153,14 @@ JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Run
 - 任务管理器设置（`hiirosakura.data.task_manager.*`）同样支持：目标为当前档案时直接修改当前任务设置，目标为其他档案时写入该档案的任务数据快照（快照不存在时会建立仅含配置改动的空任务快照）。
 - 修改当前档案时沿用正常保存时机落盘；修改非当前档案时立即写入对应的档案配置层或任务数据快照。
 
+假设已有名为 `PvP` 的自定义档案：
+
+```javascript
+var view = common:getConfig("gameplay.chain_doors.enable", "global");
+logger("global chain_doors = " + view.getValue());
+common:setConfig("hiirosakura.data.task_manager.script_common_lib", "var enabled = true;", "profile:PvP");
+```
+
 ### 事件、菜单与其它
 
 | 方法 | 参数 | 说明 |
@@ -161,8 +169,8 @@ JEXL 的 lambda 是它自己的闭包，不能传给 Java 的 `Predicate`、`Run
 | `common:openMenu(menuKey)` | 菜单名 | 打开指定的自定义径向菜单；名字不存在时什么都不发生 |
 | `common:import(className)` | 全限定类名 | 用模组类加载器加载类，返回 `Class` 对象；类不存在会抛异常 |
 | `common:editItem()` | — | 打开物品编辑器，初始内容为你主手拿着的物品。确认后：创造模式把结果写入当前选中的快捷栏槽位并同步给服务端；其它模式把 `/give` 指令复制到剪贴板并弹出提示。主手为空时不会打开界面 |
-| `common:delayLaunch(ms, action)` | 毫秒、动作 | 延迟执行——但**动作参数是 Java 的 `Runnable`，脚本传不了**（见「运行规则 4」） |
-| `common:scheduleStartTick(delay, runner)` / `common:scheduleEndTick(delay, runner)` | 延迟（tick）、动作 | 在 `delay` 个 tick 之后的 tick 开始 / 结束执行一次。⚠️ `runner` 是 Java `Runnable`，脚本传不了（见「运行规则 4」），实际要延后做事请用「事件订阅 + Tick任务」或任务自带的延迟字段 |
+| `common:delayLaunch(duration, action)` | 时长（Kotlin `Duration`）、动作（Java `Runnable`） | 延迟执行——**时长需构造 `Duration`、动作是 `Runnable`，脚本都传不了**（见「运行规则 4」） |
+| `common:scheduleStartTick(delay, runner)` / `common:scheduleEndTick(delay, runner)` | 时长（Kotlin `Duration`，按客户端 tick 换算）、动作（Java `Runnable`） | 在指定时长之后的 tick 开始 / 结束执行一次。⚠️ 脚本无法构造 `Duration`、也传不了 `Runnable`（见「运行规则 4」），实际要延后做事请用「事件订阅 + Tick任务」或任务自带的延迟字段 |
 
 想在延迟后做事，用「事件订阅 + Tick任务 执行器」，或者用任务本身的「延迟」字段。
 
@@ -387,7 +395,7 @@ toast("死亡位置：" + player.getPos());
 | `getComponent("minecraft:xxx")` 读字段报错 | 这个组件不是 record 类型；record 形式的组件（如 `minecraft:fireworks`）才能按字段读 |
 | `vanilla` 上什么都不能调 | 如果目标不是 record，就只能用 `java.lang.Object` 的方法（`toString()` 等） |
 | `common:attack()` 不生效 | 脚本必须传全参数，写 `common:attack(1)` |
-| `common:delayLaunch(...)` / `scheduleStartTick(...)` 报错 | 第 2 个参数是 Java `Runnable`，脚本传不了；改用「事件订阅 + Tick任务」或任务的延迟字段 |
+| `common:delayLaunch(...)` / `scheduleStartTick(...)` / `scheduleEndTick(...)` 报错 | 时长参数是 Kotlin `Duration`（脚本无法构造），动作参数是 Java `Runnable`，脚本都传不了；改用「事件订阅 + Tick任务」或任务的延迟字段 |
 | `player.swapItem(...)` 报错 / 无效果 | 参数是 Java `Predicate`，脚本传不了 |
 | 脚本里上一次的变量还在 | 同一个执行器复用上下文；变量不会自动清理 |
 | 坐标类接口在没进世界时报错 | 多个方法需要客户端已进入世界（例如 `getHardness()`、`offset()`） |

@@ -114,6 +114,6 @@
 
 ### 数据文件
 
-任务保存在 `config/hiirosakura/data/task_manager.json`，顶层是 `config`（上面的设置）和 `tasks`（任务数组）。可以在游戏外直接备份或搬运这个文件；读取时单条任务解析失败只会跳过那一条并记日志。
+全局档案的任务保存在 `config/hiirosakura/data/task_manager.json`，自定义档案保存在 `config/hiirosakura/profiles/<档案名>/data/task_manager.json`。顶层是 `config`（上面的设置，含脚本公用库）和 `tasks`（任务数组），随档案快照切换。可以在游戏外直接备份或搬运这个文件；读取时单条任务解析失败只会跳过那一条并记日志。
 
 > 任务管理器本身没有导入 / 导出按钮。想复用任务可以选择「自定义径向菜单」页的「从任务管理器导入任务」，见 [菜单与物品编辑](menu-and-editor.md#从任务管理器导入任务)。

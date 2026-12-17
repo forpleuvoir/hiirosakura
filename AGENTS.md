@@ -17,7 +17,7 @@ HiiroSakura 是使用 Kotlin 开发的 Minecraft 客户端增强模组，同时�
 
 | 项目 | 当前配置 |
 |---|---|
-| HiiroSakura | `4.3.0+alpha` |
+| HiiroSakura | `4.3.1+alpha` |
 | Kotlin / Java | Kotlin `2.4.21` / Java `25` |
 | Minecraft | `26.3` |
 | Fabric | Loader `0.20.1`、API `0.165.0+26.3`、Loom `1.19.3` |
@@ -143,6 +143,11 @@ gradlew.bat publishModToModrinth
 - 颜色与交互反馈从 `MaterialTheme.colorScheme` 或组件默认 colors 推导；改动交互组件时检查 selected、hovered、focused、pressed 与 disabled 状态。
 - 用户可见文案使用 `HSLang`、`lang/` 下对应语言对象或 IbukiGourd 语言项，不在 Composable 中硬编码。
 - Minecraft 对象和 Compose snapshot 状态的修改必须遵守现有线程与生命周期约定，不从后台线程直接更新客户端主线程状态。
+
+## 日志与错误输出
+
+- 生产环境的日志、控制台输出和错误消息一律使用英文，不得包含中文；包括 `logger` / `log` 调用、`println` / `System.out` / `System.err`、异常以及 `error` / `require` / `check` 的消息文本。
+- 面向用户的提示文案通过 `HSLang` / `lang/` 语言键或 IbukiGourd 语言项本地化，不直接写进日志或异常消息。
 
 ## 配置、持久化与兼容性
 

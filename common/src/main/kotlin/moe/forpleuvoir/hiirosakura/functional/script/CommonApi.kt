@@ -9,6 +9,7 @@ import moe.forpleuvoir.hiirosakura.functional.event.HSEventManager
 import moe.forpleuvoir.hiirosakura.functional.itemeditor.ItemStackEditor
 import moe.forpleuvoir.hiirosakura.functional.itemeditor.asCommand
 import moe.forpleuvoir.hiirosakura.input.InputSimulator
+import moe.forpleuvoir.hiirosakura.input.toClientTickCount
 import moe.forpleuvoir.hiirosakura.ui.compat.closeScreen
 import moe.forpleuvoir.hiirosakura.ui.compat.openComposeScreen
 import moe.forpleuvoir.hiirosakura.util.logger
@@ -20,11 +21,10 @@ import moe.forpleuvoir.ibukigourd.text.Texts
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Text
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.toast.ToastHandler
 import moe.forpleuvoir.ibukigourd.ui.util.values
-import moe.forpleuvoir.ibukigourd.util.ModLogger
 import moe.forpleuvoir.ibukigourd.util.mc
 import moe.forpleuvoir.ibukigourd.util.sendMessage
 import moe.forpleuvoir.nebula.common.util.defaultLaunch
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration
 
 @Suppress("unused")
 interface CommonApi {
@@ -73,59 +73,59 @@ interface CommonApi {
         InputSimulator.onKey(keyCode, scancode, action, modifiers)
     }
 
-    fun keyPress(keyCode: Int, duration: Long) {
+    fun keyPress(keyCode: Int, duration: Duration) {
         InputSimulator.keyPress(KeyCode.fromCode(keyCode), duration)
     }
 
-    fun keyPress(key: String, duration: Long) {
+    fun keyPress(key: String, duration: Duration) {
         InputSimulator.keyPress(KeyCode.fromCode(InputConstants.getKey(key).value), duration)
     }
 
-    fun mousePress(mouseCode: Int, duration: Long) {
+    fun mousePress(mouseCode: Int, duration: Duration) {
         MouseButton.fromCode(mouseCode)?.let { InputSimulator.mousePress(it, duration) }
     }
 
-    fun mousePress(mouse: String, duration: Long) {
+    fun mousePress(mouse: String, duration: Duration) {
         MouseButton.fromCode(InputConstants.getKey(mouse).value)?.let { InputSimulator.mousePress(it, duration) }
     }
 
-    fun attack(duration: Long = 1) {
+    fun attack(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.attack(duration)
     }
 
-    fun use(duration: Long = 1) {
+    fun use(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.use(duration)
     }
 
-    fun pickItem(duration: Long = 1) {
+    fun pickItem(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.pickItem(duration)
     }
 
-    fun moveForward(duration: Long = 1) {
+    fun moveForward(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.moveForward(duration)
     }
 
-    fun moveBack(duration: Long = 1) {
+    fun moveBack(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.moveBack(duration)
     }
 
-    fun moveLeft(duration: Long = 1) {
+    fun moveLeft(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.moveLeft(duration)
     }
 
-    fun moveRight(duration: Long = 1) {
+    fun moveRight(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.moveRight(duration)
     }
 
-    fun jump(duration: Long = 1) {
+    fun jump(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.jump(duration)
     }
 
-    fun sneak(duration: Long = 1) {
+    fun sneak(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.sneak(duration)
     }
 
-    fun sprint(duration: Long = 1) {
+    fun sprint(duration: Duration = InputSimulator.defaultDuration) {
         InputSimulator.sprint(duration)
     }
 
@@ -137,17 +137,17 @@ interface CommonApi {
         globalData[key] = value
     }
 
-    fun delayLaunch(duration: Long, action: Runnable) = defaultLaunch {
-        delay(duration.milliseconds)
+    fun delayLaunch(duration: Duration, action: Runnable) = defaultLaunch {
+        delay(duration)
         action.run()
     }
 
-    fun scheduleStartTick(delay: Int, runner: Runnable) {
-        mc.scheduleStartTick(delay) { _, _ -> runner.run() }
+    fun scheduleStartTick(delay: Duration, runner: Runnable) {
+        mc.scheduleStartTick(delay.toClientTickCount().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) { _, _ -> runner.run() }
     }
 
-    fun scheduleEndTick(delay: Int, runner: Runnable) {
-        mc.scheduleEndTick(delay) { _, _ -> runner.run() }
+    fun scheduleEndTick(delay: Duration, runner: Runnable) {
+        mc.scheduleEndTick(delay.toClientTickCount().coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) { _, _ -> runner.run() }
     }
 
     fun setConfig(key: String, value: Any) {

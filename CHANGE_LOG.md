@@ -1,3 +1,8 @@
+v4.3.1+alpha
+  - **【脚本】**`InputSimulator` 与 `CommonApi` 的时长参数改用 `kotlin.time.Duration`；新增 `ScriptCommonApi` 作为 JEXL 命名空间 `common`，保留脚本按客户端 tick 计数传参的写法。`delayLaunch`、`scheduleStartTick`、`scheduleEndTick` 改为接收 `Duration`（1 tick = 50 ms）
+  - **【脚本】**配置读写脚本与档案数据的异常、错误消息及控制台日志统一为英文（例如 `Config value type mismatch: expected ..., got ...`）；`common:setConfig` 值类型校验、档案选择与任务设置路径支持保持不变
+  - **【文档】**更新脚本文档（多档案读写、只读视图、值类型转换、跨档案示例、Duration 与 tick 语义）以及功能文档中的多档案数据路径与依赖版本说明；AGENTS 增加生产日志与错误消息禁用中文的规范
+
 v4.3.0+alpha
   - 依赖`IbukiGourd` `1.2.0`
   - **【配置】**新增多档案配置：配置页左下可切换「全局 / 自定义」；自定义档案仅保存覆盖项、其余继承全局，支持从默认值 / 全局 / 其他档案新建与删除，按住恢复全局键（默认 Shift）点重置可把当前项摘除回全局

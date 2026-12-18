@@ -19,7 +19,6 @@ import moe.forpleuvoir.hiirosakura.ui.widget.radialmenu.RadialMenu
 import moe.forpleuvoir.hiirosakura.ui.widget.radialmenu.rememberRadialMenuState
 import moe.forpleuvoir.ibukigourd.input.MouseButton
 import moe.forpleuvoir.ibukigourd.ui.item.ItemIcon
-import moe.forpleuvoir.ibukigourd.ui.sokitsu.theme.SokitsuTheme
 
 /**
  * 打开测量工具轮盘:左键选中模式即为当前手持物品临时赋予该工具并立即激活它。
@@ -28,7 +27,6 @@ import moe.forpleuvoir.ibukigourd.ui.sokitsu.theme.SokitsuTheme
  */
 fun openMeasureWheel() {
     openComposeScreen {
-        SokitsuTheme {
             Box(Modifier.fillMaxSize()) {
                 val menuState = rememberRadialMenuState()
                 val options = MeasureMode.entries
@@ -90,6 +88,5 @@ fun openMeasureWheel() {
                     style = TextStyle(color = Color.White),
                 )
             }
-        }
     }
 }

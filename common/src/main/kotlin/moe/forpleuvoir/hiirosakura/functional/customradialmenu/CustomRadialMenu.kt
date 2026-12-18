@@ -121,7 +121,6 @@ class CustomRadialMenu(
     }
 
     fun open() = openComposeScreen {
-        SokitsuTheme {
             Box(Modifier.fillMaxSize()) {
                 val s = setting
                 var editorState by remember { mutableStateOf<TaskEditorState?>(null) }
@@ -221,7 +220,6 @@ class CustomRadialMenu(
                 }
             }
 
-        }
     }
 }
 

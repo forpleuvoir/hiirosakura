@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import moe.forpleuvoir.hiirosakura.HSLang
-import moe.forpleuvoir.hiirosakura.ui.HSUiDefaults
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.CustomRadialMenu
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.CustomRadialMenuManager
 import moe.forpleuvoir.hiirosakura.functional.customradialmenu.CustomRadialMenuManager.validateMenuName
@@ -38,22 +37,17 @@ import moe.forpleuvoir.ibukigourd.ui.sokitsu.TextField
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.TextButton
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Icon
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Icons
-import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSetButton
+import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSetGroup
 import moe.forpleuvoir.ibukigourd.ui.colorpicker.ColorPickButton
 import moe.forpleuvoir.ibukigourd.util.toComposeColor
 import moe.forpleuvoir.ibukigourd.util.toNebulaColor
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.FloatSlider
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.IntSlider
-import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSettingSetButton
-import moe.forpleuvoir.ibukigourd.ui.configwrapper.ConfigControlDefaults
 import moe.forpleuvoir.hiirosakura.ui.widget.ScrollbarColumn
 import androidx.compose.ui.graphics.RectangleShape
 
-/** 对话框内容宽度：控件宽度 + 间距 + 一个图标按钮槽（快捷键的扩展设置按钮）。 */
+/** 对话框内容宽度。 */
 private val DialogRowWidth = 528.dp
-
-/** 控件与右侧动作按钮之间的间距。 */
-private val DialogActionGap = 8.dp
 
 /** 设置浮层里所有控件的统一宽度：颜色按钮与数值滑条同宽。 */
 private val SettingControlWidth = 280.dp
@@ -74,6 +68,7 @@ fun CreateRadialMenuDialog(
     }
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var keybindVersion by remember { mutableIntStateOf(0) }
 
     FlexibleDialog(
         onDismissRequest = onDismissRequest,
@@ -112,17 +107,16 @@ fun CreateRadialMenuDialog(
                     isError = error != null,
                     lineLimits = TextFieldLineLimits.SingleLine,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(DialogActionGap),
-                ) {
-                    KeybindSetButton(keybind = keybind, modifier = Modifier.weight(1f))
-                    KeybindSettingSetButton(
-                        keybindSetting = keybind.setting,
-                        onValueChange = { keybind.setFrom(it) },
-                        iconScale = HSUiDefaults.ICON_SCALE,
-                        contentPadding = ConfigControlDefaults.IconButtonPadding,
+                // 捕获与设置就地修改 keybind，显示文本按版本重建控件刷新
+                key(keybindVersion) {
+                    KeybindSetGroup(
+                        keybind = keybind,
+                        onValueChange = { keybindVersion++ },
+                        onSettingChange = {
+                            keybind.setFrom(it)
+                            keybindVersion++
+                        },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

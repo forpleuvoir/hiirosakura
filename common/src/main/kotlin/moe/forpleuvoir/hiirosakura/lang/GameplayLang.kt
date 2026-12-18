@@ -20,4 +20,8 @@ object GameplayLang {
     inline fun placementDirectionWheelHint() = lang("placement_direction.wheel_hint")
 
     inline fun placementDirectionSliderHint() = lang("placement_direction.slider_hint")
+
+    inline fun placementDirectionAdjust(property: String) = lang("placement_direction.adjust.$property")
+
+    inline fun placementDirectionAdjustValue(value: String) = lang("placement_direction.adjust.value.$value")
 }

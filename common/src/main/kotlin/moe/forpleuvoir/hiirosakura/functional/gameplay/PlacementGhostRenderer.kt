@@ -48,12 +48,10 @@ object PlacementGhostRenderer {
         val choice = PlacementDirection.previewChoice() ?: return
         val level = mc.level ?: return
         val player = mc.player ?: return
-        val hitResult = mc.hitResult as? BlockHitResult ?: return
-        if (hitResult.type != HitResult.Type.BLOCK) return
         val alpha = PlacementDirection.ghostOpacity.coerceIn(0F, 1F)
         if (alpha <= 0F) return
-        val pos = PlacementDirection.targetPos(hitResult)
-        if (!canPlaceAt(player, level, hitResult, pos, choice.state)) return
+        val hitResult = mc.hitResult as? BlockHitResult
+        val pos = previewPos(player, level, hitResult, choice.state) ?: return
         val cameraPos = levelRenderState.cameraRenderState.pos
         val parts = ArrayList<BlockStateModelPart>()
         val model = mc.modelManager.getBlockStateModelSet()[choice.state]
@@ -97,6 +95,25 @@ object PlacementGhostRenderer {
             )
         }
         poseStack.popPose()
+    }
+
+    /**
+     * 预览所在的格子。
+     *
+     * 瞄准到方块且该形态放得下时取原版放置目标格;否则仅在菜单打开时沿视线取一个临时格。
+     */
+    private fun previewPos(
+        player: LocalPlayer,
+        level: Level,
+        hitResult: BlockHitResult?,
+        state: BlockState,
+    ): BlockPos? {
+        if (hitResult != null && hitResult.type == HitResult.Type.BLOCK) {
+            val target = PlacementDirection.targetPos(hitResult)
+            if (canPlaceAt(player, level, hitResult, target, state)) return target
+        }
+        if (!PlacementDirection.isMenuOpen()) return null
+        return PlacementDirection.temporaryPreviewPos(player)
     }
 
     /**

@@ -14,6 +14,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,7 +37,6 @@ import moe.forpleuvoir.hiirosakura.ui.compat.closeScreen
 import moe.forpleuvoir.hiirosakura.ui.compat.openComposeScreen
 import moe.forpleuvoir.ibukigourd.input.MouseButton
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Slider
-import moe.forpleuvoir.ibukigourd.ui.sokitsu.theme.SokitsuTheme
 import net.minecraft.core.BlockPos
 import kotlin.math.roundToInt
 
@@ -60,8 +60,11 @@ fun openPlacementDirectionSlider(
     val current = PlacementDirection.activeChoice()?.state
     val initial = options.indexOfFirst { it.state == current }.coerceAtLeast(0)
     openComposeScreen {
-        SokitsuTheme {
-            var index by remember { mutableIntStateOf(initial) }
+        var index by remember { mutableIntStateOf(initial) }
+            var adjustments by remember { mutableStateOf(initialAdjustments(options)) }
+            fun current(target: Int) = options[target].copy(
+                state = PlacementAdjustableStates.apply(options[target].state, adjustments),
+            )
             Box(
                 Modifier
                     .fillMaxSize()
@@ -72,14 +75,21 @@ fun openPlacementDirectionSlider(
                                 val change = event.changes.firstOrNull() ?: continue
                                 when (event.type) {
                                     PointerEventType.Press  -> {
+                                        if (change.isConsumed) continue
                                         when (buttonOf(event)) {
                                             PlacementDirection.globalButton -> {
-                                                PlacementDirection.setGlobal(options[index])
+                                                PlacementDirection.setGlobal(current(index))
                                                 closeScreen()
                                                 break
                                             }
 
                                             MouseButton.RIGHT             -> {
+                                                closeScreen()
+                                                break
+                                            }
+
+                                            PlacementDirection.temporaryButton -> if (options.size < 2) {
+                                                PlacementDirection.setTemporary(current(index))
                                                 closeScreen()
                                                 break
                                             }
@@ -106,12 +116,12 @@ fun openPlacementDirectionSlider(
                     PlacementDirection.setMenuOpen(true)
                     onDispose { PlacementDirection.setMenuOpen(false) }
                 }
-                SideEffect { PlacementDirection.setHovered(options[index]) }
+                SideEffect { PlacementDirection.setHovered(current(index)) }
                 Column(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val choice = options[index]
+                    val choice = current(index)
                     val blockEntity = remember(choice.state) {
                         PlacementBlockEntities.create(choice.state, BlockPos.ZERO)
                     }
@@ -131,18 +141,31 @@ fun openPlacementDirectionSlider(
                     Spacer(Modifier.height(8.dp))
                     BasicText(choice.state.shapeLabel(), style = TextStyle(color = Color.White))
                     Spacer(Modifier.height(16.dp))
-                    Slider(
-                        value = index.toFloat(),
-                        onValueChange = { index = it.roundToInt().coerceIn(0, options.lastIndex) },
-                        modifier = Modifier.width(SLIDER_WIDTH),
-                        valueRange = 0F..options.lastIndex.toFloat(),
-                        steps = (options.size - 2).coerceAtLeast(0),
-                        onValueChangeFinished = {
-                            PlacementDirection.setTemporary(options[index])
-                            closeScreen()
-                        },
-                        label = { BasicText("${index + 1} / ${options.size}") },
-                    )
+                    if (options.size >= 2) {
+                        Slider(
+                            value = index.toFloat(),
+                            onValueChange = { index = it.roundToInt().coerceIn(0, options.lastIndex) },
+                            modifier = Modifier.width(SLIDER_WIDTH),
+                            valueRange = 0F..options.lastIndex.toFloat(),
+                            steps = (options.size - 2).coerceAtLeast(0),
+                            onValueChangeFinished = {
+                                PlacementDirection.setTemporary(current(index))
+                                closeScreen()
+                            },
+                            label = { BasicText("${index + 1} / ${options.size}") },
+                        )
+                    }
+                    if (adjustments.isNotEmpty()) {
+                        PlacementAdjustmentControls(
+                            adjustments = adjustments,
+                            onValueChange = { property, value -> adjustments = adjustments + (property to value) },
+                            width = SLIDER_WIDTH,
+                            onValueChangeFinished = {
+                                PlacementDirection.setTemporary(current(index))
+                                closeScreen()
+                            },
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                     BasicText(
                         GameplayLang.placementDirectionSliderHint().string,
@@ -150,7 +173,6 @@ fun openPlacementDirectionSlider(
                     )
                 }
             }
-        }
     }
 }
 

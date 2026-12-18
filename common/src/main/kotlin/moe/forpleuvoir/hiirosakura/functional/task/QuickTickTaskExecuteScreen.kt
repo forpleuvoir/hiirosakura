@@ -93,7 +93,6 @@ object QuickTickTaskExecuteScreen : ConfigGroup("quick_tick_task_execute") {
      * 右键扇区以外的地方（中心、环外）关闭屏幕。
      */
     fun open(): ComposeScreen = openComposeScreen {
-        SokitsuTheme {
             Box(Modifier.fillMaxSize()) {
                 var editorState by remember { mutableStateOf<TaskEditorState?>(null) }
 
@@ -192,7 +191,6 @@ object QuickTickTaskExecuteScreen : ConfigGroup("quick_tick_task_execute") {
                     }
                 }
             }
-        }
     }
 }
 

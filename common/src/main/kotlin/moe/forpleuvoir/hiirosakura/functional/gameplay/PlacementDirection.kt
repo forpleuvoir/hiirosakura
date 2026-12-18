@@ -18,6 +18,7 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.*
 import net.minecraft.world.level.block.piston.MovingPistonBlock
@@ -99,6 +100,13 @@ object PlacementDirection : ConfigGroup("placement_direction") {
 
     private var menuOpen = false
 
+    /**
+     * 正在为推进可调属性而模拟交互:期间的命中改写与朝向伪造不生效。
+     */
+    private var applyingState = false
+
+    private var pendingAdjust: PendingAdjust? = null
+
     @JvmStatic
     fun setMenuOpen(open: Boolean) {
         menuOpen = open
@@ -109,6 +117,38 @@ object PlacementDirection : ConfigGroup("placement_direction") {
     fun setHovered(target: PlacementChoice?) {
         hovered = if (menuOpen) target else null
     }
+
+    /**
+     * 菜单是否处于打开状态。
+     */
+    @JvmStatic
+    fun isMenuOpen(): Boolean = menuOpen
+
+    /**
+     * 菜单打开且没有可放置目标时,沿视线方向找到的第一个可替换格,用于临时展示预览。
+     *
+     * 从眼睛起以 0.25 格步进,起点 [TEMPORARY_PREVIEW_NEAR] 格、最远 [TEMPORARY_PREVIEW_FAR] 格;
+     * 找不到可替换格时返回 null。
+     */
+    @JvmStatic
+    fun temporaryPreviewPos(player: LocalPlayer): BlockPos? {
+        val level = player.level()
+        val eye = player.eyePosition
+        val view = player.getViewVector(1F)
+        var distance = TEMPORARY_PREVIEW_NEAR
+        while (distance <= TEMPORARY_PREVIEW_FAR) {
+            val pos = BlockPos.containing(eye.x + view.x * distance, eye.y + view.y * distance, eye.z + view.z * distance)
+            if (!level.isOutsideBuildHeight(pos) && level.getBlockState(pos).canBeReplaced()) return pos
+            distance += 0.25
+        }
+        return null
+    }
+
+    /** 临时预览格沿视线搜索的起始距离(格)。 */
+    private const val TEMPORARY_PREVIEW_NEAR = 2.5
+
+    /** 临时预览格沿视线搜索的最大距离(格)。 */
+    private const val TEMPORARY_PREVIEW_FAR = 4.5
 
     /**
      * 世界预览实际使用的锁定项:轮盘打开时优先悬停项,否则为当前生效的锁定项。
@@ -142,10 +182,11 @@ object PlacementDirection : ConfigGroup("placement_direction") {
     }
 
     /**
-     * 每客户端刻维护锁定状态:关闭开关清空临时锁定,手持方块变化清空临时锁定。
+     * 每客户端刻维护锁定状态:推进待处理的可调属性,关闭开关清空临时锁定,手持方块变化清空临时锁定。
      */
     @JvmStatic
     fun tick() {
+        tickPendingAdjust()
         val current = temporary ?: return
         if (!enable.enabled) {
             setTemporary(null)
@@ -188,6 +229,7 @@ object PlacementDirection : ConfigGroup("placement_direction") {
      */
     @JvmStatic
     fun adjustPendingHitResult(hitResult: BlockHitResult): BlockHitResult {
+        if (applyingState) return hitResult
         val target = activeChoice() ?: return hitResult
         if (consumesInteraction(hitResult)) return hitResult
         return forgeHit(hitResult, target.face)
@@ -279,13 +321,102 @@ object PlacementDirection : ConfigGroup("placement_direction") {
 
     @JvmStatic
     fun begin(player: LocalPlayer, hand: InteractionHand, hitResult: BlockHitResult) {
+        if (applyingState) return
         val target = activeChoice() ?: return
-        if (player.getItemInHand(hand).item !is BlockItem) return
+        val item = player.getItemInHand(hand).item
+        if (item !is BlockItem) return
         saveRotations(player)
         applySpoof(player, target)
         spoofing = true
         player.connection.send(lockedRotationPacket(player, target))
+        if (!consumesInteraction(hitResult)) pendingAdjust = PendingAdjust(targetPos(hitResult), target.state, hand, item)
     }
+
+    /**
+     * 放置后把方块推进到锁定形态:只按可调属性比较实际状态与锁定状态,
+     * 逐刻模拟一次对已放置方块的使用交互;每次交互后等待世界状态反映出这次交互再继续,
+     * 直到可调属性一致、等待超时或超出次数上限。
+     */
+    private fun tickPendingAdjust() {
+        val job = pendingAdjust ?: return
+        val player = mc.player ?: return
+        val level = mc.level ?: run {
+            pendingAdjust = null
+            return
+        }
+        val actual = level.getBlockState(job.pos)
+        if (actual.block !== job.desired.block) {
+            if (++job.waited > MAX_ADJUST_WAIT_TICKS) pendingAdjust = null
+            return
+        }
+        if (player.getItemInHand(job.hand).item !== job.item) {
+            pendingAdjust = null
+            return
+        }
+        val steps = PlacementAdjustableStates.clickCount(actual, job.desired)
+        if (steps == null || steps == 0) {
+            pendingAdjust = null
+            return
+        }
+        if (job.settle < ADJUST_SETTLE_TICKS) {
+            job.settle++
+            return
+        }
+        if (job.awaiting > 0) {
+            if (actual != job.lastSeen) {
+                job.awaiting = 0
+            } else {
+                if (++job.awaiting > MAX_ADJUST_AWAIT_TICKS) pendingAdjust = null
+                return
+            }
+        }
+        if (job.clicks >= MAX_ADJUST_CLICKS) {
+            pendingAdjust = null
+            return
+        }
+        job.lastSeen = actual
+        job.awaiting = 1
+        job.clicks++
+        applyingState = true
+        try {
+            mc.gameMode?.useItemOn(player, job.hand, BlockHitResult(Vec3.atCenterOf(job.pos), Direction.UP, job.pos, false))
+        } finally {
+            applyingState = false
+        }
+    }
+
+    /**
+     * 一次放置后待推进的可调属性任务。
+     *
+     * @property pos 被放置的方块格
+     * @property desired 锁定形态
+     * @property hand 放置所用交互手
+     * @property item 放置时手持的物品,手持变化即放弃
+     */
+    private class PendingAdjust(
+        val pos: BlockPos,
+        val desired: BlockState,
+        val hand: InteractionHand,
+        val item: Item,
+    ) {
+        var waited = 0
+        var settle = 0
+        var awaiting = 0
+        var clicks = 0
+        var lastSeen: BlockState? = null
+    }
+
+    /** 等待方块出现在世界中的最长刻数。 */
+    private const val MAX_ADJUST_WAIT_TICKS = 40
+
+    /** 方块出现后到开始交互前等待的刻数,避开服务端放置同步覆盖客户端状态。 */
+    private const val ADJUST_SETTLE_TICKS = 2
+
+    /** 一次交互后等待世界状态变化的最长刻数。 */
+    private const val MAX_ADJUST_AWAIT_TICKS = 20
+
+    /** 推进可调属性的最大交互次数,覆盖音符盒的 24 档。 */
+    private const val MAX_ADJUST_CLICKS = 40
 
     @JvmStatic
     fun end(player: LocalPlayer) {

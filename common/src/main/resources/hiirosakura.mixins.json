@@ -30,6 +30,7 @@
     "client.render.ItemEntityRendererMixin",
     "client.render.LevelRendererMixin",
     "client.render.ItemEntityRenderStateMixin",
+    "client.render.LevelExtractorMixin",
     "client.render.LightmapRenderStateExtractorMixin",
     "client.render.TntRendererMixin"
   ],

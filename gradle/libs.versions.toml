@@ -18,7 +18,7 @@ mixin = "0.8.7"
 mixinExtras = "0.5.5"
 
 #Ibukigourd
-ibukigourd = "1.2.0"
+ibukigourd = "1.2.1"
 
 #Fabric checks these on https://fabricmc.net/versions.html
 fabricApi = "0.165.0+26.3"

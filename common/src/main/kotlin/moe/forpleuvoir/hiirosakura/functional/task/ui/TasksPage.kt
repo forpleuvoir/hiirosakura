@@ -41,8 +41,7 @@ import moe.forpleuvoir.ibukigourd.ui.editdialog.DragHandle
 import moe.forpleuvoir.ibukigourd.ui.editdialog.EditDialogContentDefaults
 import moe.forpleuvoir.ibukigourd.ui.editdialog.RemoveConfirmButton
 import moe.forpleuvoir.ibukigourd.ui.item.ItemIcon
-import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSetButton
-import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSettingSetButton
+import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSetGroup
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.*
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.theme.LocalSokitsuPixelScale
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.theme.SokitsuTheme
@@ -60,7 +59,7 @@ private object TaskRowDefaults {
     /** 图标格：容下一个物品图标。 */
     val IconColumn: Dp = 56.dp
 
-    /** 快捷键控件宽度：与配置页里快捷键行的控件宽度一致。 */
+    /** 快捷键控件宽度。 */
     val KeybindWidth: Dp = 280.dp
 
     /** 行内边距。 */
@@ -311,28 +310,27 @@ private fun TaskExecutorInfo(task: HSTickTask, modifier: Modifier = Modifier) = 
 }
 
 /**
- * 快捷键控件：绑定按钮 + 扩展设置按钮（编辑，与配置页的快捷键行同款）。
+ * 快捷键控件：按键捕获段与扩展设置段组成的单选按钮组。
  *
- * @param modifier 作用于整组控件
+ * @param modifier 作用于快捷键控件
  */
 @Composable
 private fun KeybindControls(
     keybind: Keybind,
     modifier: Modifier = Modifier,
 ) {
-    val iconScale = LocalSokitsuPixelScale.current
+    var version by remember { mutableIntStateOf(0) }
 
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TaskRowDefaults.ItemSpacing),
-    ) {
-        KeybindSetButton(keybind = keybind, modifier = Modifier.weight(1f))
-        KeybindSettingSetButton(
-            keybindSetting = keybind.setting,
-            onValueChange = { keybind.setFrom(it) },
-            iconScale = iconScale,
-            contentPadding = EditDialogContentDefaults.iconPadding,
+    // 捕获与设置就地修改 keybind，显示文本按版本重建控件刷新
+    key(version) {
+        KeybindSetGroup(
+            keybind = keybind,
+            onValueChange = { version++ },
+            onSettingChange = {
+                keybind.setFrom(it)
+                version++
+            },
+            modifier = modifier,
         )
     }
 }

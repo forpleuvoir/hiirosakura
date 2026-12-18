@@ -40,17 +40,14 @@ import moe.forpleuvoir.hiirosakura.ui.widget.PagePanel
 import moe.forpleuvoir.hiirosakura.ui.widget.ScrollbarColumn
 import moe.forpleuvoir.hiirosakura.ui.widget.hsItemAnimation
 import moe.forpleuvoir.ibukigourd.lang.IGLang
-import moe.forpleuvoir.ibukigourd.ui.configwrapper.ConfigControlDefaults
 import moe.forpleuvoir.ibukigourd.ui.editdialog.DragHandle
 import moe.forpleuvoir.ibukigourd.ui.editdialog.EditDialogContentDefaults
 import moe.forpleuvoir.ibukigourd.ui.editdialog.RemoveConfirmButton
 import moe.forpleuvoir.ibukigourd.ui.item.ItemIcon
-import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSetButton
-import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSettingSetButton
+import moe.forpleuvoir.ibukigourd.ui.keybind.KeybindSetGroup
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Button
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Icon
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.IconButton
-import moe.forpleuvoir.ibukigourd.ui.sokitsu.IconButtonDefaults
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Icons
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Text
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.hoverHighlight
@@ -64,14 +61,8 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 /** 任务行的尺寸与间距。 */
 private object TaskPaneDefaults {
 
-    /** 快捷键按钮宽度：与其它界面里的快捷键控件一致。 */
-    val KeybindButtonWidth: Dp = 280.dp
-
-    /** 图标按钮与相邻控件的间距。 */
-    val IconSpacing: Dp = 8.dp
-
-    /** 快捷键整组宽度：按钮 + 间距 + 一个图标按钮槽（扩展设置）。 */
-    val KeybindRowWidth: Dp = KeybindButtonWidth + IconSpacing + IconButtonDefaults.minSize.width
+    /** 快捷键控件宽度：捕获段与设置段合计。 */
+    val KeybindWidth: Dp = 344.dp
 
     /** 图标格：容下一个物品图标。 */
     val IconColumn: Dp = 56.dp
@@ -199,23 +190,16 @@ private fun RadialMenuToolbar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.width(TaskPaneDefaults.KeybindRowWidth),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TaskPaneDefaults.ItemSpacing),
-        ) {
-            // 设置改的是 keybind 自身，显示文本不会因重画更新，按版本重建按钮
-            key(keybindVersion) {
-                KeybindSetButton(keybind = menu.shortcuts, modifier = Modifier.weight(1f))
-            }
-            KeybindSettingSetButton(
-                keybindSetting = menu.shortcuts.setting,
-                onValueChange = {
+        // 捕获与设置就地修改 keybind，显示文本按版本重建控件刷新
+        key(keybindVersion) {
+            KeybindSetGroup(
+                keybind = menu.shortcuts,
+                onValueChange = { keybindVersion++ },
+                onSettingChange = {
                     menu.shortcuts.setFrom(it)
                     keybindVersion++
                 },
-                iconScale = LocalSokitsuPixelScale.current,
-                contentPadding = ConfigControlDefaults.IconButtonPadding,
+                modifier = Modifier.width(TaskPaneDefaults.KeybindWidth),
             )
         }
 

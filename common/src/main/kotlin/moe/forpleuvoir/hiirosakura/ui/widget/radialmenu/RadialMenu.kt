@@ -238,6 +238,7 @@ fun <T> RadialMenu(
                             }
                             PointerEventType.Press  -> {
                                 val change = event.changes.firstOrNull() ?: continue
+                                if (change.isConsumed) continue
                                 val idx = findSectorIndex(
                                     sectors = sectors,
                                     center = center,

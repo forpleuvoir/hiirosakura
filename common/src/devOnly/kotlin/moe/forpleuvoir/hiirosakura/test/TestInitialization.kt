@@ -29,14 +29,18 @@ import moe.forpleuvoir.ibukigourd.text.Literal
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.FlexibleDialog
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.SimpleAlertDialog
 import moe.forpleuvoir.ibukigourd.util.logger
+import moe.forpleuvoir.ibukigourd.util.mc
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.theme.SokitsuTheme
 import moe.forpleuvoir.hiirosakura.ui.compat.openComposeScreen
+import java.nio.file.Files
+import java.nio.file.Path
 
 class TestInitialization : ModInitialization {
     internal val log = logger("HS TEST")
 
     override fun init() {
         TestCommand.init()
+        startAcceptanceAutorunIfRequested()
         InputHandler.apply {
             register(Keyboard.KP_1) {
                 testItemEditor()
@@ -95,5 +99,22 @@ class TestInitialization : ModInitialization {
                 }
             }
         }
+    }
+
+    /** 运行目录存在 acceptance-autorun.flag 时，在玩家进入世界后自动打开语法高亮验收屏并移除标记文件。 */
+    private fun startAcceptanceAutorunIfRequested() {
+        val flag = Path.of("acceptance-autorun.flag")
+        if (!Files.exists(flag)) return
+        Thread({
+            while (!Thread.currentThread().isInterrupted) {
+                if (mc.player != null && mc.gui.screen() == null) {
+                    runCatching { Files.deleteIfExists(flag) }
+                        .onFailure { log.warn("Failed to remove acceptance autorun flag", it) }
+                    mc.execute { openTextFieldHighlightTest() }
+                    return@Thread
+                }
+                Thread.sleep(250)
+            }
+        }, "HSTestAcceptanceAutorun").apply { isDaemon = true }.start()
     }
 }

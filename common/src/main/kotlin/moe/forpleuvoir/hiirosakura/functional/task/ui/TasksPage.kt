@@ -23,6 +23,10 @@ import moe.forpleuvoir.hiirosakura.functional.task.KeybindTickTask
 import moe.forpleuvoir.hiirosakura.functional.task.TaskManager
 import moe.forpleuvoir.hiirosakura.ui.editor.codeEditorShortcuts
 import moe.forpleuvoir.hiirosakura.ui.icon.Play
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.JexlSyntaxLanguage
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.SyntaxHighlightDefaults
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.compose.rememberSyntaxHighlightedText
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.compose.rememberSyntaxHighlightTransformation
 import moe.forpleuvoir.hiirosakura.ui.widget.EnumSelector
 import moe.forpleuvoir.hiirosakura.ui.widget.ItemSelector
 import moe.forpleuvoir.hiirosakura.ui.widget.LocalItemIconVanillaSize
@@ -293,7 +297,17 @@ private fun TaskExecutorInfo(task: HSTickTask, modifier: Modifier = Modifier) = 
     horizontalArrangement = Arrangement.spacedBy(TaskRowDefaults.ItemSpacing),
 ) {
     Text(task.executorType.translateText, color = SokitsuTheme.colorScheme.primary, maxLines = 1)
-    Text(task.executor.asString(), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val executorText = task.executor.asString()
+    if (task.executorType == HSTickTask.ExecutorType.Script) {
+        Text(
+            rememberSyntaxHighlightedText(executorText, JexlSyntaxLanguage, SyntaxHighlightDefaults.theme()),
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    } else {
+        Text(executorText, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /**
@@ -374,6 +388,11 @@ fun <T : HSTickTask> TaskEditorDialog(
     var executorType by remember { mutableStateOf(task.executorType) }
     val executor = rememberTextFieldState(task.executor.asString())
     var icon by remember { mutableStateOf((task as? IconTickTask)?.icon) }
+    val scriptTransformation = rememberSyntaxHighlightTransformation(
+        language = JexlSyntaxLanguage,
+        theme = SyntaxHighlightDefaults.theme(),
+        text = if (executorType == HSTickTask.ExecutorType.Script) executor.text.toString() else "",
+    )
 
     FlexibleDialog(
         onDismissRequest = onDismissRequest,
@@ -483,6 +502,7 @@ fun <T : HSTickTask> TaskEditorDialog(
                     modifier = Modifier.weight(1f).fillMaxWidth().codeEditorShortcuts(executor),
                     lineLimits = TextFieldLineLimits.MultiLine(),
                     contentPadding = TextFieldDefaults.contentPadding(),
+                    outputTransformation = scriptTransformation.takeIf { executorType == HSTickTask.ExecutorType.Script },
                 )
             }
         },

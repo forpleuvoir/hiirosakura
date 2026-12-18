@@ -37,6 +37,9 @@ import moe.forpleuvoir.hiirosakura.functional.task.executor.CommandExecutor
 import moe.forpleuvoir.hiirosakura.functional.task.executor.MessageExecutor
 import moe.forpleuvoir.hiirosakura.functional.task.executor.ScriptExecutor
 import moe.forpleuvoir.hiirosakura.ui.editor.codeEditorShortcuts
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.JexlSyntaxLanguage
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.SyntaxHighlightDefaults
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.compose.rememberSyntaxHighlightTransformation
 import moe.forpleuvoir.hiirosakura.ui.widget.EnumSelector
 import moe.forpleuvoir.hiirosakura.ui.widget.StringSelector
 import moe.forpleuvoir.ibukigourd.task.TickTask
@@ -103,6 +106,16 @@ fun HSEventSubscriberEditorDialog(
     val taskContent = rememberTextFieldState((value.executor as? HSTickTask)?.executor?.asString() ?: "")
 
     val tickTask = type == ExecutorType.TickTask
+    val highlightScript = type == Script || (tickTask && executorType == HSTickTask.ExecutorType.Script)
+    val scriptTransformation = rememberSyntaxHighlightTransformation(
+        language = JexlSyntaxLanguage,
+        theme = SyntaxHighlightDefaults.theme(),
+        text = when {
+            type == Script -> scriptContent.text.toString()
+            highlightScript -> taskContent.text.toString()
+            else            -> ""
+        },
+    )
 
     /** 当前执行器类型对应的内容编辑器状态。 */
     val contentState = when (type) {
@@ -230,6 +243,7 @@ fun HSEventSubscriberEditorDialog(
                         .codeEditorShortcuts(contentState),
                     lineLimits = TextFieldLineLimits.MultiLine(),
                     contentPadding = TextFieldDefaults.contentPadding(),
+                    outputTransformation = scriptTransformation.takeIf { highlightScript },
                 )
             }
         },

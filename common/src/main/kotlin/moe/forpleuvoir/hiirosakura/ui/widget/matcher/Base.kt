@@ -226,7 +226,7 @@ internal fun BasicScriptEditor(
             state = state,
             lineLimits = TextFieldLineLimits.Default,
             textStyle = Style.EMPTY.withFont(MinecraftFonts.FusionPixelMono),
-//            outputTransformation = transformation,
+            outputTransformation = transformation,
             modifier = Modifier.fillMaxSize().codeEditorShortcuts(state),
         )
 

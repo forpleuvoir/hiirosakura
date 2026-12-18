@@ -249,7 +249,7 @@ fun FormatImportButton(
                                     Spacer(Modifier.height(2.dp))
                                     TextField(
                                         state,
-
+                                        outputTransformation = transformation,
                                         modifier = Modifier.fillMaxWidth().height(editorHeight).codeEditorShortcuts(state),
                                     )
                                 }

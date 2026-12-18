@@ -14,6 +14,9 @@ import moe.forpleuvoir.hiirosakura.ui.widget.matcher.BasicMatchEntryEditor
 import moe.forpleuvoir.hiirosakura.ui.widget.matcher.BasicScriptEditor
 import moe.forpleuvoir.hiirosakura.ui.widget.matcher.LocalMatchEntryInfoHeight
 import moe.forpleuvoir.hiirosakura.ui.widget.matcher.MatchEntryModeDisplayer
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.JexlSyntaxLanguage
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.SyntaxHighlightDefaults
+import moe.forpleuvoir.hiirosakura.ui.syntaxhighlight.compose.rememberSyntaxHighlightedText
 import moe.forpleuvoir.ibukigourd.lang.IGLang
 import moe.forpleuvoir.ibukigourd.text.plainText
 import moe.forpleuvoir.ibukigourd.ui.sokitsu.Icons
@@ -48,10 +51,11 @@ internal fun BlockInfoMatchEntryScriptRow(
     } else {
         lines.take(5).joinToString("\n") + "..."
     }
+    val highlightedScript = rememberSyntaxHighlightedText(displayText, JexlSyntaxLanguage, SyntaxHighlightDefaults.theme())
 
     Text(
         entry.asText,
-        Modifier.weight(1f, false).tooltip { Text(displayText) },
+        Modifier.weight(1f, false).tooltip { Text(highlightedScript) },
         overflow = TextOverflow.Ellipsis
     )
     Spacer(Modifier.width(6.dp))

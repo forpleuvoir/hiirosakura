@@ -36,6 +36,14 @@ object TestCommand : Initializable {
                 }
             }
         }
+        // OutputTransformation 语法高亮与 BasicText 富文本验收屏
+        "syntax_highlight" {
+            execute {
+                mc.execute {
+                    openTextFieldHighlightTest()
+                }
+            }
+        }
         // 切换 CMP 的文本行盒/基线调试绘制（TextRenderConfig.debugTextBounds）
         "text_bounds" {
             execute {

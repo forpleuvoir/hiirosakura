@@ -1,6 +1,12 @@
 > Entries for v4.0.0+alpha and earlier are maintained in Chinese only; see `CHANGE_LOG.md`.
 
 v4.3.1+alpha
+  - Requires `IbukiGourd` `1.2.1`
+  - **[Utility]** Added in-world measurement tools: the wheel binds a tool to the held item for distance / angle / circle / ellipse / sphere / area-volume modes; right-click anchors points, with through-wall lines and labels, HUD readouts and notices; modifier combinations clear anchors, adjust shape radius with the wheel and switch the ellipse semi-axis with middle click; added a Utility Tools config group
+  - **[Gameplay]** Placement form locking now supports pre-selecting adjustable properties (repeater delay, comparator mode, noteblock note, door / trapdoor / fence gate open, daylight detector inverted) and advances the placed block by simulated use interactions until it matches; when no block is targeted it enumerates the block's own forms and shows a temporary preview along the view
+  - **[UI]** Keybind rows in the task editor and custom radial menu settings use IbukiGourd 1.2.1 `KeybindSetGroup`; removed redundant theme wrappers
+  - **[Rendering]** Fixed the local player not rendering while the camera switcher is active by adding `LevelExtractorMixin`
+  - **[Script]** Script inputs in the task editor, event subscriber editor and script matchers now render JEXL syntax highlighting; restored highlighting in config / format / matcher editors and highlighted script previews in task rows and matcher tooltips
   - **[Script]** Duration parameters in `InputSimulator` and `CommonApi` now use `kotlin.time.Duration`; added `ScriptCommonApi` as the JEXL `common` namespace so scripts keep passing client tick counts numerically. `delayLaunch`, `scheduleStartTick` and `scheduleEndTick` now accept `Duration` (1 tick = 50 ms)
   - **[Script]** Configuration script and profile-data exceptions, error messages and console logs are now English-only (for example `Config value type mismatch: expected ..., got ...`); `common:setConfig` value validation, profile targeting and task-setting paths are unchanged
   - **[Docs]** Updated scripting documentation (multi-profile reads/writes, read-only view, value coercion, cross-profile example, Duration vs tick semantics) and feature docs for multi-profile data paths and dependency versions; AGENTS now requires English-only production logs and error messages

@@ -25,7 +25,7 @@ HiiroSakura 是使用 Kotlin 开发的 Minecraft 客户端增强模组，同时�
 | NeoForge | `26.3.0.99`、ModDev `2.0.148`、NeoForm `26.3-1` |
 | Kotlin for Forge | `6.4.0` |
 | Mixin | `0.8.7`、MixinExtras `0.5.5` |
-| IbukiGourd | `1.2.0` |
+| IbukiGourd | `1.2.1` |
 | 脚本引擎 | Apache Commons JEXL `3.6.2` |
 
 不要在无关任务中升级依赖。涉及 Minecraft、Kotlin、加载器或 IbukiGourd 升级时，同时检查映射、Mixin 注入点、平台 API、资源元数据、依赖打包方式和两端构建。
